@@ -8,10 +8,8 @@ local _ = require("readest_i18n")
 
 local SelfUpdate = {}
 
-local UPDATE_URLS = {
-    "https://download.readest.com/releases/latest.json",
-    "https://github.com/readest/readest/releases/latest/download/latest.json",
-}
+-- Self-host build: never offer the upstream plugin, it points at Readest Cloud.
+local UPDATE_URLS = {}
 local DOWNLOAD_URLS = {
     "https://download.readest.com/releases/%s/Readest-%s-1.koplugin.zip",
     "https://github.com/readest/readest/releases/download/%s/Readest-%s-1.koplugin.zip",

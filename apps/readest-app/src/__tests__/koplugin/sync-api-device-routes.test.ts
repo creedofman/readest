@@ -21,8 +21,8 @@ const routeFile = (url: string) => {
 
 describe('KOReader plugin sign-in with a code', () => {
   it.each([
-    ['requestDeviceCode', 'https://web.readest.com/api/auth/device/code'],
-    ['pollDeviceToken', 'https://web.readest.com/api/auth/device/token'],
+    ['requestDeviceCode', 'https://readest.mndlr.com/api/auth/device/code'],
+    ['pollDeviceToken', 'https://readest.mndlr.com/api/auth/device/token'],
   ])('%s calls %s, a route the server has', (name, url) => {
     const method = spec.methods[name]!;
     expect(`${spec.base_url}${method.path}`).toBe(url);

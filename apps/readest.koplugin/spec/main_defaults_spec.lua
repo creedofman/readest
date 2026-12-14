@@ -81,11 +81,11 @@ describe("Readest Cloud URL", function()
     end
 
     it("uses the project URL for a new installation", function()
-        assert.are.equal("https://vbsyxfusjjqdxkjqlysc.supabase.co", init())
+        assert.are.equal("https://readest.mndlr.com", init())
     end)
 
     it("moves saved settings off the former vanity host", function()
-        assert.are.equal("https://vbsyxfusjjqdxkjqlysc.supabase.co",
+        assert.are.equal("https://readest.mndlr.com",
             init({ supabase_url = "https://readest.supabase.co" }))
     end)
 
