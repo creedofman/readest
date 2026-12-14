@@ -33,6 +33,8 @@ If no anon key is given, the app falls back to Readest Cloud's key. Always check
 - `koplugin/build.sh` — builds `Readest-<version>-selfhost-1.koplugin.zip` with our anon key (needs `zip`, `node`, `python3`).
 - `env.native.example` — native build variables (names only).
 
+KOReader devices that already ran the upstream plugin: delete the `readest_sync` entry in `settings.reader.lua` (or sign out in the plugin) before first use, so the new defaults apply. The plugin's self-update is disabled on purpose.
+
 ## Upstream merge routine
 
 Per new upstream release tag `vX`:
