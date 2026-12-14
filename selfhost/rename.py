@@ -62,6 +62,7 @@ BLOCK_EDITS = [
      r"\s*<key>com\.apple\.developer\.carplay-audio</key>\s*<true/>", ""),
     (TAURI / "Info-ios.plist",
      r"\s*<key>CPTemplateApplicationSceneSessionRoleApplication</key>\s*<array>.*?</array>", ""),
+    (TAURI / "Info-ios.plist", r"; retain the separate CarPlay role below\.", "."),
     # Google Drive OAuth scheme (no Google).
     (TAURI / "Info-ios.plist",
      r"\s*<!-- Google Drive OAuth.*?-->\s*<dict>\s*<key>CFBundleURLName</key>\s*"
@@ -72,7 +73,7 @@ BLOCK_EDITS = [
 ]
 
 # Leftover scan: anything in these Apple paths still carrying an old value fails.
-SCAN_PATHS = [str(APPLE), str(TAURI / "plugins/*/ios"), str(TAURI / "*.plist"),
+SCAN_PATHS = [str(APPLE), ":(glob)" + str(TAURI / "plugins/*/ios/**"), str(TAURI / "*.plist"),
               str(TAURI / "profiles/*.plist"), str(TAURI / "tauri.conf.json"),
               str(APP / "public/.well-known/apple-app-site-association"),
               str(APP / "scripts/*ios*")]
@@ -109,12 +110,14 @@ def main() -> None:
     for path in pending:
         print(("would change " if check else "changed ") + str(path))
 
-    leftovers = subprocess.run(["git", "grep", "-n", "-I", "-E", SCAN_PATTERN, "--", *SCAN_PATHS],
-                               capture_output=True, text=True).stdout
-    if leftovers and not check:
-        print("Old identity values remain in Apple files (new upstream file?):\n" + leftovers)
+    scan = subprocess.run(["git", "grep", "-n", "-I", "-E", SCAN_PATTERN, "--", *SCAN_PATHS],
+                          capture_output=True, text=True)
+    if scan.returncode not in (0, 1):  # 1 = no match
+        sys.exit(f"git grep failed ({scan.returncode}): {scan.stderr.strip()}")
+    if scan.stdout:
+        print("Old identity values remain in Apple files (new upstream file?):\n" + scan.stdout)
         sys.exit(1)
-    if check and (pending or leftovers):
+    if check and pending:
         sys.exit(1)
 
 

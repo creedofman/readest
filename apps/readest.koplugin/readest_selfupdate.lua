@@ -8,12 +8,9 @@ local _ = require("readest_i18n")
 
 local SelfUpdate = {}
 
--- Self-host build: never offer the upstream plugin, it points at Readest Cloud.
+-- Self-host build: never check for or download the upstream plugin, it points at Readest Cloud.
 local UPDATE_URLS = {}
-local DOWNLOAD_URLS = {
-    "https://download.readest.com/releases/%s/Readest-%s-1.koplugin.zip",
-    "https://github.com/readest/readest/releases/download/%s/Readest-%s-1.koplugin.zip",
-}
+local DOWNLOAD_URLS = {}
 
 function SelfUpdate:compareVersions(v1, v2)
     local function parse(v)
