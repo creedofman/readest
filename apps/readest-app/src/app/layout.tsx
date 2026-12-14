@@ -4,10 +4,11 @@ import Script from 'next/script';
 import { ViewTransitions } from '@/components/ViewTransitions';
 import { EnvProvider } from '@/context/EnvContext';
 import Providers from '@/components/Providers';
+import { READEST_WEB_BASE_URL } from '@/services/constants';
 
 import '../styles/globals.css';
 
-const url = 'https://web.readest.com/';
+const url = `${READEST_WEB_BASE_URL}/`;
 const title = 'Readest — Where You Read, Digest and Get Insight';
 const description =
   'Discover Readest, the ultimate online ebook reader for immersive and organized reading. ' +
@@ -56,7 +57,7 @@ export const metadata: Metadata = {
   },
   other: {
     'apple-mobile-web-app-capable': 'yes',
-    'twitter:domain': 'web.readest.com',
+    'twitter:domain': new URL(url).host,
     'twitter:url': url,
   },
 };

@@ -1,5 +1,7 @@
 import { READEST_WEB_BASE_URL } from '@/services/constants';
 
+const WEB_HOST = new URL(READEST_WEB_BASE_URL).host;
+
 export type AnnotationDeepLink = {
   bookHash: string;
   noteId: string;
@@ -39,7 +41,7 @@ const parseReadestUrl = (
   } else if (
     allowWebHost &&
     (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-    parsed.host === 'web.readest.com'
+    parsed.host === WEB_HOST
   ) {
     segments = parsed.pathname.split('/').filter(Boolean);
 
@@ -156,7 +158,7 @@ export const parseDeviceLinkDeepLink = (url: string): { code: string } | null =>
   const isAppLink = parsed.protocol === 'readest:' && parsed.host === 'link' && path === '';
   const isWebLink =
     (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-    parsed.host === 'web.readest.com' &&
+    parsed.host === WEB_HOST &&
     path === '/link';
   if (!isAppLink && !isWebLink) return null;
   return { code: parsed.searchParams.get('code') ?? '' };
