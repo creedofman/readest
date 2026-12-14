@@ -47,6 +47,9 @@ for sql in /readest-migrations/*.sql; do
     continue
   fi
   echo "readest-migrations: applying $name"
-  psql_admin -f "$sql"
+  # SQL-language function bodies may read auth.* columns that GoTrue adds only
+  # after first boot (034 reads auth.users.email_confirmed_at); check them at
+  # first call instead, as 035 already does for itself.
+  psql_admin -c "SET check_function_bodies = off" -f "$sql"
   psql_admin -c "INSERT INTO readest_meta.migrations (name) VALUES ('$name')"
 done
