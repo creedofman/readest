@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Readest",
   "mainBinaryName": "readest",
-  "identifier": "com.bilingify.readest",
+  "identifier": "com.hobbithomeschool.readest",
   "version": "../package.json",
   "build": {
     "frontendDist": "../out",
@@ -96,7 +96,7 @@
       "minSdkVersion": 26
     },
     "iOS": {
-      "developmentTeam": "J5W48D69VR",
+      "developmentTeam": "52D9QF648D",
       "infoPlist": "./Info-ios.plist",
       "minimumSystemVersion": "16.4"
     },
@@ -227,7 +227,7 @@
       "mobile": [
         {
           "scheme": ["https"],
-          "host": "web.readest.com",
+          "host": "readest.mndlr.com",
           "appLink": true
         },
         {
@@ -237,17 +237,12 @@
         {
           "scheme": ["readest-onedrive"],
           "appLink": false
-        },
-        {
-          "scheme": ["com.googleusercontent.apps.209390247301-ctpmep68ppfa56r1b8tr35e4qi4p60kq"],
-          "appLink": false
         }
       ],
       "desktop": {
         "schemes": [
           "readest",
-          "readest-onedrive",
-          "com.googleusercontent.apps.209390247301-ctpmep68ppfa56r1b8tr35e4qi4p60kq"
+          "readest-onedrive"
         ]
       }
     },

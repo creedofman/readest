@@ -64,22 +64,10 @@
     <array>
       <dict>
         <key>CFBundleURLName</key>
-        <string>com.bilingify.readest</string>
+        <string>com.hobbithomeschool.readest</string>
         <key>CFBundleURLSchemes</key>
         <array>
           <string>readest</string>
-        </array>
-      </dict>
-      <!-- Google Drive OAuth reverse-DNS redirect (iOS-type client). The
-           ASWebAuthenticationSession matches on this scheme; mirrors the
-           gdrive-oauth filter in AndroidManifest.xml and the deep-link.mobile
-           scheme in tauri.conf.json. -->
-      <dict>
-        <key>CFBundleURLName</key>
-        <string>com.googleusercontent.apps.gdrive-oauth</string>
-        <key>CFBundleURLSchemes</key>
-        <array>
-          <string>com.googleusercontent.apps.209390247301-ctpmep68ppfa56r1b8tr35e4qi4p60kq</string>
         </array>
       </dict>
       <!-- OneDrive OAuth redirect. The ASWebAuthenticationSession matches on
@@ -88,7 +76,7 @@
            tauri.conf.json. -->
       <dict>
         <key>CFBundleURLName</key>
-        <string>com.bilingify.readest.onedrive-oauth</string>
+        <string>com.hobbithomeschool.readest.onedrive-oauth</string>
         <key>CFBundleURLSchemes</key>
         <array>
           <string>readest-onedrive</string>
@@ -99,7 +87,7 @@
     <dict>
       <!-- Readest creates one main window. Extra scenes requested by Files on
            iPad have no WebView and appear black. Keep document handoffs in
-           the existing scene; retain the separate CarPlay role below. -->
+           the existing scene. -->
       <key>UIApplicationSupportsMultipleScenes</key>
       <false/>
       <key>UISceneConfigurations</key>
@@ -117,22 +105,11 @@
             <string>TaoSceneDelegate</string>
           </dict>
         </array>
-        <key>CPTemplateApplicationSceneSessionRoleApplication</key>
-        <array>
-          <dict>
-            <key>UISceneClassName</key>
-            <string>CPTemplateApplicationScene</string>
-            <key>UISceneConfigurationName</key>
-            <string>CarPlay</string>
-            <key>UISceneDelegateClassName</key>
-            <string>$(PRODUCT_MODULE_NAME).CarPlaySceneDelegate</string>
-          </dict>
-        </array>
       </dict>
     </dict>
     <key>NSUbiquitousContainers</key>
     <dict>
-      <key>iCloud.com.bilingify.readest</key>
+      <key>iCloud.com.hobbithomeschool.readest</key>
       <dict>
         <key>NSUbiquitousContainerIsDocumentScopePublic</key>
         <true/>
