@@ -10,6 +10,11 @@ import CodeSignIn from './CodeSignIn';
 import EmailPasswordAuth from './EmailPasswordAuth';
 import ReadestCloudOptIn from './ReadestCloudOptIn';
 
+// Comma-separated OAuth providers to offer (e.g. `apple`); unset shows all.
+const ENABLED_PROVIDERS = process.env['NEXT_PUBLIC_AUTH_PROVIDERS']?.split(',');
+const isProviderShown = (provider: OAuthProvider) =>
+  !ENABLED_PROVIDERS || ENABLED_PROVIDERS.includes(provider);
+
 interface AuthPanelProps {
   supabaseClient: SupabaseClient;
   redirectTo?: string;
@@ -50,30 +55,38 @@ export default function AuthPanel({
       ) : (
         <>
           <div className='flex w-full flex-col gap-2.5'>
-            <ProviderLogin
-              provider='google'
-              handleSignIn={handleProviderSignIn}
-              Icon={FcGoogle}
-              label={_('Sign in with {{provider}}', { provider: 'Google' })}
-            />
-            <ProviderLogin
-              provider='apple'
-              handleSignIn={handleProviderSignIn}
-              Icon={FaApple}
-              label={_('Sign in with {{provider}}', { provider: 'Apple' })}
-            />
-            <ProviderLogin
-              provider='github'
-              handleSignIn={handleProviderSignIn}
-              Icon={FaGithub}
-              label={_('Sign in with {{provider}}', { provider: 'GitHub' })}
-            />
-            <ProviderLogin
-              provider='discord'
-              handleSignIn={handleProviderSignIn}
-              Icon={FaDiscord}
-              label={_('Sign in with {{provider}}', { provider: 'Discord' })}
-            />
+            {isProviderShown('google') && (
+              <ProviderLogin
+                provider='google'
+                handleSignIn={handleProviderSignIn}
+                Icon={FcGoogle}
+                label={_('Sign in with {{provider}}', { provider: 'Google' })}
+              />
+            )}
+            {isProviderShown('apple') && (
+              <ProviderLogin
+                provider='apple'
+                handleSignIn={handleProviderSignIn}
+                Icon={FaApple}
+                label={_('Sign in with {{provider}}', { provider: 'Apple' })}
+              />
+            )}
+            {isProviderShown('github') && (
+              <ProviderLogin
+                provider='github'
+                handleSignIn={handleProviderSignIn}
+                Icon={FaGithub}
+                label={_('Sign in with {{provider}}', { provider: 'GitHub' })}
+              />
+            )}
+            {isProviderShown('discord') && (
+              <ProviderLogin
+                provider='discord'
+                handleSignIn={handleProviderSignIn}
+                Icon={FaDiscord}
+                label={_('Sign in with {{provider}}', { provider: 'Discord' })}
+              />
+            )}
             <SignInButton
               Icon={MdQrCode2}
               label={_('Sign in with a QR code')}
