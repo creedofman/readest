@@ -108,6 +108,7 @@ vi.mock('@/components/Quota', () => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
 });
 
 it('opens each Account menu entry on the account page', () => {
@@ -141,4 +142,16 @@ it('drops Data Sync from Advanced Settings, now Sync Settings under Account', ()
 
   expect(screen.getByText('Advanced Settings')).toBeTruthy();
   expect(screen.queryByText('Data Sync')).toBeNull();
+});
+
+it('shows the Upgrade item to free users, but not when self-hosted', () => {
+  const { unmount } = render(
+    <SettingsMenu onPullLibrary={vi.fn()} setIsDropdownOpen={mocks.setIsDropdownOpen} />,
+  );
+  expect(screen.getByText('Upgrade to Readest Premium')).toBeTruthy();
+  unmount();
+
+  vi.stubEnv('SELF_HOSTED', 'true');
+  render(<SettingsMenu onPullLibrary={vi.fn()} setIsDropdownOpen={mocks.setIsDropdownOpen} />);
+  expect(screen.queryByText('Upgrade to Readest Premium')).toBeNull();
 });
