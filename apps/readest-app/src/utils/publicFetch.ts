@@ -56,12 +56,15 @@ export async function fetchWithLookup(
   init: PublicFetchInit,
   lookup: LookupFunction,
 ): Promise<Response> {
-  const [http, https, zlib, { Readable, pipeline }] = await Promise.all([
+  const [http, https, zlib, stream] = await Promise.all([
     import('node:http'),
     import('node:https'),
     import('node:zlib'),
     import('node:stream'),
   ]);
+  // node:stream exports a function (Stream). webpack's interop for a
+  // function-valued CommonJS module exposes only `default`, not named exports.
+  const { Readable, pipeline } = stream.default;
   let pool = pools.get(lookup);
   if (!pool) {
     pool = {
@@ -94,27 +97,32 @@ export async function fetchWithLookup(
         agent: isHttps ? pool.https : pool.http,
       },
       (res) => {
-        const status = res.statusCode ?? 502;
-        const responseHeaders = new Headers();
-        for (const [name, value] of Object.entries(res.headers)) {
-          if (value === undefined) continue;
-          for (const item of Array.isArray(value) ? value : [value]) {
-            responseHeaders.append(name, item);
+        try {
+          const status = res.statusCode ?? 502;
+          const responseHeaders = new Headers();
+          for (const [name, value] of Object.entries(res.headers)) {
+            if (value === undefined) continue;
+            for (const item of Array.isArray(value) ? value : [value]) {
+              responseHeaders.append(name, item);
+            }
           }
+          if (method === 'HEAD' || [204, 205, 304].includes(status)) {
+            res.resume();
+            return resolve(new Response(null, { status, headers: responseHeaders }));
+          }
+          // fetch decodes compressed bodies transparently; match it.
+          const decode = decoders[res.headers['content-encoding']?.trim().toLowerCase() ?? ''];
+          const body = decode ? pipeline(res, decode(), () => {}) : res;
+          resolve(
+            new Response(Readable.toWeb(body) as ReadableStream<Uint8Array>, {
+              status,
+              headers: responseHeaders,
+            }),
+          );
+        } catch (error) {
+          res.destroy();
+          reject(error);
         }
-        if (method === 'HEAD' || [204, 205, 304].includes(status)) {
-          res.resume();
-          return resolve(new Response(null, { status, headers: responseHeaders }));
-        }
-        // fetch decodes compressed bodies transparently; match it.
-        const decode = decoders[res.headers['content-encoding']?.trim().toLowerCase() ?? ''];
-        const body = decode ? pipeline(res, decode(), () => {}) : res;
-        resolve(
-          new Response(Readable.toWeb(body) as ReadableStream<Uint8Array>, {
-            status,
-            headers: responseHeaders,
-          }),
-        );
       },
     );
     request.setTimeout(init.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS, () =>

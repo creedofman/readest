@@ -124,6 +124,21 @@ describe('fetchWithLookup', () => {
     return new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
+  it('works when node:stream exposes only a default export, as under webpack', async () => {
+    const actual = await vi.importActual<typeof import('node:stream')>('node:stream');
+    vi.resetModules();
+    vi.doMock('node:stream', () => ({ default: actual }));
+    try {
+      const { fetchWithLookup: fetchUnderWebpack } = await import('@/utils/publicFetch');
+      const res = await fetchUnderWebpack(`${base}/plain`, {}, dns.lookup);
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe('hello');
+    } finally {
+      vi.doUnmock('node:stream');
+      vi.resetModules();
+    }
+  });
+
   it('sends the method, headers and body and returns status, headers and body', async () => {
     const res = await fetchWithLookup(
       `${base}/echo`,
