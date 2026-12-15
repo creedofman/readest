@@ -47,6 +47,7 @@ interface BookDetailViewProps {
   shareEnabled?: boolean;
   onEdit?: () => void;
   onRefreshMetadata?: () => void;
+  onExtractMetadataLLM?: () => void;
   onDelete?: () => void;
   onDeleteCloudBackup?: () => void;
   onDeleteLocalCopy?: () => void;
@@ -68,6 +69,7 @@ const BookDetailView: React.FC<BookDetailViewProps> = ({
   shareEnabled,
   onEdit,
   onRefreshMetadata,
+  onExtractMetadataLLM,
   onDelete,
   onDeleteCloudBackup,
   onDeleteLocalCopy,
@@ -249,6 +251,15 @@ const BookDetailView: React.FC<BookDetailViewProps> = ({
                     label={_('Refresh Metadata')}
                     disabled={!hasLocalFile}
                     onClick={onRefreshMetadata}
+                  />
+                )}
+                {onExtractMetadataLLM && (
+                  <MenuItem
+                    noIcon
+                    transient
+                    label={_('Extract Metadata with LLM')}
+                    disabled={!hasLocalFile}
+                    onClick={onExtractMetadataLLM}
                   />
                 )}
                 {onShare && (

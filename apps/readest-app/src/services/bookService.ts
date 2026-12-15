@@ -1372,6 +1372,35 @@ export async function refreshBookMetadata(fs: FileSystem, book: Book): Promise<b
   }
 }
 
+/** Plain text from the first sections of a book, capped at `maxChars`. */
+export async function extractBookFirstPagesText(
+  fs: FileSystem,
+  book: Book,
+  maxChars = 6000,
+): Promise<string> {
+  const { file } = await loadBookContent(fs, book);
+  let bookDoc: BookDoc | undefined;
+  try {
+    ({ book: bookDoc } = await new DocumentLoader(file).open());
+    let text = '';
+    for (const section of bookDoc?.sections ?? []) {
+      if (text.length >= maxChars) break;
+      const doc = await section.createDocument();
+      text += ' ' + (doc.body?.textContent ?? '');
+      text = text.replace(/\s+/g, ' ');
+    }
+    return text.trim().slice(0, maxChars);
+  } finally {
+    try {
+      await bookDoc?.destroy?.();
+    } catch {}
+    const f = file as ClosableFile;
+    if (f && f.close) {
+      await f.close();
+    }
+  }
+}
+
 export async function exportBook(
   fs: FileSystem,
   book: Book,

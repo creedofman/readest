@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Book } from '@/types/book';
 import { getBookWithUpdatedMetadata } from '@/utils/book';
 import { BookMetadata } from '@/libs/document';
+import { extractMetadataWithLLM } from '@/libs/metadata';
 import { useEnv } from '@/context/EnvContext';
 import { useAuth } from '@/context/AuthContext';
 import { useThemeStore } from '@/store/themeStore';
@@ -201,6 +202,35 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
     }
   };
 
+  const handleExtractMetadataLLM = async () => {
+    if (!appService || !handleBookMetadataUpdate || fileSize === null || isLoading) return;
+    setIsLoading(true);
+    try {
+      const text = await appService.extractBookFirstPagesText(displayBook);
+      const extracted = await extractMetadataWithLLM(text);
+      const metadata = { ...(displayBook.metadata ?? bookMeta ?? {}) } as BookMetadata;
+      for (const [key, value] of Object.entries(extracted)) {
+        if (value) (metadata as unknown as Record<string, unknown>)[key] = value;
+      }
+      await handleBookMetadataUpdate(book, metadata, bookTags);
+      if (bookHashRef.current !== book.hash) return;
+      setBookMeta(metadata);
+      setDisplayBook(getBookWithUpdatedMetadata(displayBook, metadata, bookTags));
+      eventDispatcher.dispatch('toast', {
+        type: 'info',
+        message: _('Metadata extracted with LLM'),
+      });
+    } catch (error) {
+      console.error('Failed to extract metadata with LLM:', error);
+      eventDispatcher.dispatch('toast', {
+        type: 'error',
+        message: _('Failed to extract metadata with LLM'),
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleDeleteAction = (action: DeleteMenuAction) => {
     setActiveDeleteAction(action);
   };
@@ -319,6 +349,11 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
                 onRefreshMetadata={
                   handleBookMetadataUpdate && appService && !isLoading
                     ? handleRefreshMetadata
+                    : undefined
+                }
+                onExtractMetadataLLM={
+                  handleBookMetadataUpdate && appService && !isLoading
+                    ? handleExtractMetadataLLM
                     : undefined
                 }
                 onDelete={handleBookDelete ? handleDelete : undefined}

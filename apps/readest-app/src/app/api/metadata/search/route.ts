@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { MetadataService } from '@/services/metadata/service';
 import { SearchRequest } from '@/services/metadata/types';
 import { validateUserAndToken } from '@/utils/access';
+import { getRuntimeConfig } from '@/services/runtimeConfig';
 
 interface ApiResponse<T> {
   success: boolean;
@@ -79,6 +80,7 @@ function getMetadataService(): MetadataService {
   if (!metadataService) {
     metadataService = new MetadataService({
       googleBooksApiKeys: process.env['GOOGLE_BOOKS_API_KEYS'],
+      calibreServerUrl: getRuntimeConfig()?.calibreServerUrl || process.env['CALIBRE_SERVER_URL'],
     });
   }
   return metadataService;

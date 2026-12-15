@@ -586,6 +586,10 @@ export abstract class BaseAppService implements AppService {
     );
   }
 
+  async extractBookFirstPagesText(book: Book): Promise<string> {
+    return BookSvc.extractBookFirstPagesText(this.fs, book);
+  }
+
   async refreshBookMetadata(book: Book): Promise<boolean> {
     return BookSvc.refreshBookMetadata(this.fs, book);
   }

@@ -1,4 +1,4 @@
-import { MetadataResult, SearchRequest } from '@/services/metadata/types';
+import { Metadata, MetadataResult, SearchRequest } from '@/services/metadata/types';
 import { getAPIBaseUrl } from '@/services/environment';
 import { fetchWithAuth } from '@/utils/fetch';
 
@@ -28,4 +28,17 @@ export const searchMetadata = async (request: SearchRequest): Promise<MetadataRe
   }
 
   return result.data || [];
+};
+
+export const extractMetadataWithLLM = async (text: string): Promise<Metadata> => {
+  const response = await fetchWithAuth(getAPIBaseUrl() + '/metadata/extract-llm', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  const result: { success: boolean; metadata?: Metadata; error?: string } = await response.json();
+  if (!result.success || !result.metadata) {
+    throw new Error(result.error || 'LLM metadata extraction failed');
+  }
+  return result.metadata;
 };

@@ -7,6 +7,9 @@ export interface ReadestRuntimeConfig {
   translationFixedQuota?: number;
   fontBaseUrl?: string;
   selfHosted?: boolean;
+  calibreServerUrl?: string;
+  metadataLLMBaseUrl?: string;
+  metadataLLMModel?: string;
 }
 
 declare global {
@@ -75,4 +78,7 @@ export const getServerRuntimeConfig = (): ReadestRuntimeConfig => ({
   // and an empty string would build root-relative font URLs.
   fontBaseUrl:
     process.env['FONT_BASE_URL'] || process.env['NEXT_PUBLIC_FONT_BASE_URL'] || undefined,
+  calibreServerUrl: process.env['CALIBRE_SERVER_URL'],
+  metadataLLMBaseUrl: process.env['METADATA_LLM_BASE_URL'],
+  metadataLLMModel: process.env['METADATA_LLM_MODEL'],
 });

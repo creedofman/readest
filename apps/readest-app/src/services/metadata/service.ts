@@ -1,8 +1,10 @@
 import { MetadataProvider, SearchRequest, MetadataResult } from './types';
 import { OpenLibraryProvider, GoogleBooksProvider } from './providers';
+import { CalibreProvider } from './providers/calibre';
 
 interface MetadataServiceConfig {
   googleBooksApiKeys?: string;
+  calibreServerUrl?: string;
   providers?: MetadataProvider[];
 }
 
@@ -14,6 +16,11 @@ export class MetadataService {
 
     if (config.googleBooksApiKeys) {
       this.providers.push(new GoogleBooksProvider(config.googleBooksApiKeys));
+    }
+
+    // Calibre provider for high-quality covers and metadata from your Docker Calibre instance
+    if (config.calibreServerUrl) {
+      this.providers.push(new CalibreProvider(config.calibreServerUrl));
     }
 
     if (config.providers) {
