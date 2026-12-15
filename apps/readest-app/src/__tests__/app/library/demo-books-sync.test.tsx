@@ -108,6 +108,24 @@ describe('demo books and the cloud book channel (issue #5049)', () => {
     expect([...pushed]).toEqual(['mine-1']);
   });
 
+  it('pushes a demo book the user uploaded to the cloud', async () => {
+    useLibraryStore
+      .getState()
+      .setLibrary([
+        makeBook({ hash: 'demo-1', url: DEMO_URL, title: 'The Great Gatsby', uploadedAt: 2000 }),
+      ]);
+
+    const { result } = renderHook(() => useBooksSync());
+    await result.current.pushLibrary();
+
+    const pushed = new Set(
+      syncState.syncBooks.mock.calls
+        .flatMap((call) => (call[0] ?? []) as Book[])
+        .map((book) => book.hash),
+    );
+    expect([...pushed]).toEqual(['demo-1']);
+  });
+
   it('keeps a deleted demo book deleted when a stale cloud row is pulled back', async () => {
     // Local: the user deleted the demo book. Cloud: the row this device pushed
     // before the delete — same updatedAt, no tombstone. The user's own book

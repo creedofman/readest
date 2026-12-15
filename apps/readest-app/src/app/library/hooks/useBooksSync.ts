@@ -53,8 +53,10 @@ export const useBooksSync = () => {
     const library = useLibraryStore.getState().library;
     const newBooks = library
       // Demo books are the sample shelf we hand anonymous web visitors, not the
-      // user's content — they never go to the cloud (issue #5049).
-      .filter((book) => !isDemoBook(book))
+      // user's content — they never go to the cloud (issue #5049). One the user
+      // uploaded to the cloud themselves is the exception: its file is already
+      // there, and without the row no other device can ever list it.
+      .filter((book) => !isDemoBook(book) || !!book.uploadedAt)
       .filter(
         (book) =>
           !book.syncedAt ||
@@ -232,8 +234,11 @@ export const useBooksSync = () => {
       // and carried nothing in its place — is dead on arrival: nothing can
       // resolve the server or item it came from. Drop it rather than shelving
       // an unopenable entry.
+      // A demo book's row that carries `uploadedAt` is the user's own upload
+      // coming back, and merges as any other row.
       (book) =>
-        !demoHashes.has(book.hash) && !(isAudiobook(book) && !parseAbsFilePath(book.filePath)),
+        (!demoHashes.has(book.hash) || !!book.uploadedAt) &&
+        !(isAudiobook(book) && !parseAbsFilePath(book.filePath)),
     );
     if (!cloudBooks.length) return;
 
