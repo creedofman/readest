@@ -15,7 +15,7 @@ vX ── selfhost: patches (hand-written) ── selfhost: tooling (this folder
 | auth providers | `NEXT_PUBLIC_AUTH_PROVIDERS` picks the OAuth buttons (unset = all, as upstream) |
 | koplugin | sync/auth base URLs, default `supabase_url`, self-update disabled |
 | KOSync default | `NEXT_PUBLIC_KOSYNC_SERVER_URL` (Dockerfile build arg, web image only) sets the default KOSync server; unset = upstream. Unconfigured saved settings are migrated in `settingsService.ts` |
-| upgrade UI | Upgrade menu item, post-OAuth redirect to `/user`, and the plan cards on `/user` are hidden when `isSelfHosted()`; paywall gates are unchanged |
+| upgrade UI | Upgrade menu item, post-OAuth redirect to `/user`, and the plan cards, the plan pill, and Redeem Gift Card on `/user` are hidden when `isSelfHosted()`; paywall gates are unchanged |
 | native IAP | `hasIAP` is false in native builds when `isSelfHosted()`: no StoreKit calls, no Restore Purchase button |
 | native quotas | `getStoragePlanData` / `getTranslationQuota` also read `NEXT_PUBLIC_*_FIXED_QUOTA`; `.env.tauri` bakes in the stack values (native has no `/runtime-config.js`) |
 | native storage type | `getStorageType()` also reads `NEXT_PUBLIC_OBJECT_STORAGE_TYPE` (`.env.tauri`: `s3`), so cloud book file names match the web |

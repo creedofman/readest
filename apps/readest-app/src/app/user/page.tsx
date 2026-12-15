@@ -562,7 +562,7 @@ const ProfilePage = () => {
                         onManageStorage={handleManageStorage}
                         onManageSharedLinks={handleManageSharedLinks}
                         onManageSync={handleManageSync}
-                        onRedeemGiftCard={handleRedeemGiftCard}
+                        onRedeemGiftCard={isSelfHosted() ? undefined : handleRedeemGiftCard}
                       />
                     </div>
                   </>
