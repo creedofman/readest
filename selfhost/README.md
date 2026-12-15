@@ -17,6 +17,7 @@ vX ── selfhost: patches (hand-written) ── selfhost: tooling (this folder
 | KOSync default | `NEXT_PUBLIC_KOSYNC_SERVER_URL` (Dockerfile build arg, web image only) sets the default KOSync server; unset = upstream. Unconfigured saved settings are migrated in `settingsService.ts` |
 | upgrade UI | Upgrade menu item, post-OAuth redirect to `/user`, and the plan cards on `/user` are hidden when `isSelfHosted()`; paywall gates are unchanged |
 | native IAP | `hasIAP` is false in native builds when `isSelfHosted()`: no StoreKit calls, no Restore Purchase button |
+| native quotas | `getStoragePlanData` / `getTranslationQuota` also read `NEXT_PUBLIC_*_FIXED_QUOTA`; `.env.tauri` bakes in the stack values (native has no `/runtime-config.js`) |
 | iOS plist | `ITSAppUsesNonExemptEncryption=false` |
 | `selfhost/` | this folder (new files only) |
 | identity (generated) | `python3 selfhost/rename.py`: bundle ID `com.hobbithomeschool.readest`, team `52D9QF648D`, `applinks:readest.mndlr.com`, CarPlay and Google Drive scheme removed. Never rebased: drop and re-create it after every merge. |

@@ -6,6 +6,8 @@ import {
   isAnkiAllowed,
   isCustomizationAllowed,
   isCustomTranslatorAllowed,
+  getStoragePlanData,
+  getTranslationQuota,
   isSelfHosted,
 } from '@/utils/access';
 
@@ -81,6 +83,22 @@ describe('self-hosted deployments', () => {
 // Custom translators (the user's own LLM endpoint or DeepL key) are premium.
 // The reader decides from the session token alone, so a signed-out reader is
 // locked unless the deployment is self-hosted.
+describe('fixed quotas baked into native builds', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('reads the storage quota from NEXT_PUBLIC_STORAGE_FIXED_QUOTA', () => {
+    vi.stubEnv('NEXT_PUBLIC_STORAGE_FIXED_QUOTA', '107374182400');
+    expect(getStoragePlanData(mockToken({ plan: 'free' })).quota).toBe(107374182400);
+  });
+
+  it('reads the translation quota from NEXT_PUBLIC_TRANSLATION_FIXED_QUOTA', () => {
+    vi.stubEnv('NEXT_PUBLIC_TRANSLATION_FIXED_QUOTA', '50000');
+    expect(getTranslationQuota('free')).toBe(50000);
+  });
+});
+
 describe('isCustomTranslatorAllowed', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
