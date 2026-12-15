@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Metadata } from '@/services/metadata/types';
 import { validateUserAndToken } from '@/utils/access';
-import { getRuntimeConfig } from '@/services/runtimeConfig';
 
 export async function POST(request: NextRequest) {
   const { user, token } = await validateUserAndToken(request.headers.get('authorization'));
@@ -16,10 +15,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Could not extract sufficient text' }, { status: 400 });
     }
 
-    const config = getRuntimeConfig();
+    // Server-side only: read env directly. getRuntimeConfig() is client-only and
+    // returns undefined on the server, so it must not gate the endpoint here.
     const baseUrl =
-      config?.metadataLLMBaseUrl || process.env['READEST_AI_URL'] || 'http://127.0.0.1:11434/v1';
-    const model = config?.metadataLLMModel || 'qwen2.5:7b';
+      process.env['METADATA_LLM_BASE_URL'] ||
+      process.env['READEST_AI_URL'] ||
+      'http://127.0.0.1:11434/v1';
+    const model = process.env['METADATA_LLM_MODEL'] || 'qwen2.5:7b';
     const apiKey = process.env['READEST_AI_KEY'] || 'ollama';
 
     const prompt = `You are an expert book metadata extractor. From the following text from the first pages of a book, extract the most likely title, author (last name first if possible), description (2-3 sentences), publisher, published year, language (ISO code), and ISBN-13 if available. Return ONLY valid JSON. If a field is unknown, use null.
