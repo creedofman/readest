@@ -68,7 +68,7 @@ targets:
       - path: LaunchScreen.storyboard
     # Info.plist and entitlements live on disk with hand-tuned content
     # (CFBundleDocumentTypes, UTExportedTypeDeclarations, locales,
-    # CFBundleURLTypes for readest://, com.apple.developer.applesignin,
+    # CFBundleURLTypes for readest://,
     # associated-domains for Universal Links). Reference them via
     # INFOPLIST_FILE / CODE_SIGN_ENTITLEMENTS instead of `info:` /
     # `entitlements:` so xcodegen treats them as opaque inputs and

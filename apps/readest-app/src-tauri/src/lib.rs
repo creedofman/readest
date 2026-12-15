@@ -27,8 +27,6 @@ use tauri_plugin_fs::FsExt;
 use tauri_plugin_biometric as _;
 #[cfg(desktop)]
 use tauri_plugin_haptics as _;
-#[cfg(not(target_os = "ios"))]
-use tauri_plugin_sign_in_with_apple as _;
 
 #[cfg(desktop)]
 use tauri::{Listener, Url};
@@ -704,8 +702,6 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             macos::safari_auth::auth_with_safari,
             #[cfg(target_os = "macos")]
-            macos::apple_auth::start_apple_sign_in,
-            #[cfg(target_os = "macos")]
             macos::traffic_light::set_traffic_lights,
             #[cfg(target_os = "macos")]
             macos::traffic_light::set_window_title,
@@ -812,9 +808,6 @@ pub fn run() {
 
     #[cfg(target_os = "macos")]
     let builder = builder.plugin(macos::safari_auth::init());
-
-    #[cfg(target_os = "ios")]
-    let builder = builder.plugin(tauri_plugin_sign_in_with_apple::init());
 
     #[cfg(any(target_os = "ios", target_os = "android"))]
     let builder = builder.plugin(tauri_plugin_haptics::init());

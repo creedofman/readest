@@ -31,9 +31,6 @@ dependencies = [
  "mobi",
  "objc",
  "objc-foundation",
- "objc2",
- "objc2-authentication-services",
- "objc2-foundation",
  "objc_id",
  "pdf",
  "pem",
@@ -69,7 +66,6 @@ dependencies = [
  "tauri-plugin-sentry",
  "tauri-plugin-sharekit",
  "tauri-plugin-shell",
- "tauri-plugin-sign-in-with-apple",
  "tauri-plugin-single-instance",
  "tauri-plugin-turso",
  "tauri-plugin-updater",
@@ -5318,21 +5314,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "objc2-authentication-services"
-version = "0.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ee6d6f7dab884a28adaec1012eb3889257a49cc145724e35f93ece2d209f8b25"
-dependencies = [
- "bitflags 2.13.1",
- "block2",
- "objc2",
- "objc2-app-kit",
- "objc2-core-foundation",
- "objc2-foundation",
- "objc2-security",
-]
-
-[[package]]
 name = "objc2-av-foundation"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8990,18 +8971,6 @@ dependencies = [
  "tauri-plugin",
  "thiserror 2.0.20",
  "tokio",
-]
-
-[[package]]
-name = "tauri-plugin-sign-in-with-apple"
-version = "1.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e9402eb8a70fdff5127fccc1f1666ebb06b5efc10e0eb656d8a70c798e26142e"
-dependencies = [
- "serde",
- "tauri",
- "tauri-plugin",
- "thiserror 2.0.20",
 ]
 
 [[package]]

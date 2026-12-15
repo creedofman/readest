@@ -126,7 +126,6 @@ vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({ listen: vi.fn() }),
   getAllWindows: () => Promise.resolve([]),
 }));
-vi.mock('@/app/auth/utils/appleIdAuth', () => ({ getAppleIdAuth: vi.fn() }));
 vi.mock('@/app/auth/utils/nativeAuth', () => ({
   authWithCustomTab: vi.fn(),
   authWithSafari: vi.fn(),

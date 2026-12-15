@@ -117,7 +117,6 @@
 		A77628B94260724841CB0C1F /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		AA9882F143239C0055D58746 /* spawn_fresh_browser.rs */ = {isa = PBXFileReference; path = spawn_fresh_browser.rs; sourceTree = "<group>"; };
 		AF314D0DE71EED6A946E0616 /* mobi_parser.rs */ = {isa = PBXFileReference; path = mobi_parser.rs; sourceTree = "<group>"; };
-		B16A12C78C47C4990EB4A028 /* apple_auth.rs */ = {isa = PBXFileReference; path = apple_auth.rs; sourceTree = "<group>"; };
 		B54784C0F9E4197FF454E3C0 /* libapp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libapp.a; sourceTree = "<group>"; };
 		BAD20961DC66C6D576E1F60B /* ReadestWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ReadestWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		BF6CBF86E39770276E8FAFB4 /* sentry_config.rs */ = {isa = PBXFileReference; path = sentry_config.rs; sourceTree = "<group>"; };
@@ -234,7 +233,6 @@
 		3ABE44D21683D1A3A9053FF4 /* macos */ = {
 			isa = PBXGroup;
 			children = (
-				B16A12C78C47C4990EB4A028 /* apple_auth.rs */,
 				0EB90B3B3C88D7C6ABEDF11E /* menu.rs */,
 				4C4A7AE08BDD49657A0C749E /* mod.rs */,
 				3A705F128DD67152CCD839D8 /* os_version.rs */,

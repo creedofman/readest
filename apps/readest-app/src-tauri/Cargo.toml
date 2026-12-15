@@ -82,7 +82,6 @@ tauri-plugin-process = "2"
 tauri-plugin-oauth = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-deep-link = "2"
-tauri-plugin-sign-in-with-apple = "1.0.2"
 tauri-plugin-haptics = "2"
 tauri-plugin-biometric = "2"
 tauri-plugin-persisted-scope = "2"
@@ -196,9 +195,6 @@ objc-foundation = "0.1.1"
 objc_id = "0.1.1"
 block = "0.1.6"
 dispatch2 = "0.3"
-objc2 = "0.6"
-objc2-authentication-services = "0.3"
-objc2-foundation = { version = "0.3", features = ["NSError", "NSArray"] }
 
 # Linux uses the XDG desktop portal for dialogs instead of rfd's gtk3 backend.
 # rfd's gtk3 chooser pumps GTK on a private thread, and that thread iterates

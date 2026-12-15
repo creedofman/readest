@@ -26,7 +26,6 @@ import { getUserProfilePlan, isSelfHosted } from '@/utils/access';
 import { getHorizontalInsetStyle } from '@/utils/insets';
 import { checkSignInDeviceLimit, hasDeviceLimit, signOutSyncDevice } from '@/libs/syncDevices';
 import type { SyncDevice, SyncDevicesResponse } from '@/utils/syncDevices';
-import { getAppleIdAuth, Scope } from './utils/appleIdAuth';
 import { authWithCustomTab, authWithSafari } from './utils/nativeAuth';
 import WindowButtons from '@/components/WindowButtons';
 import type { OAuthProvider } from './components/ProviderLogin';
@@ -40,7 +39,6 @@ interface SingleInstancePayload {
 
 const WEB_AUTH_CALLBACK = `${getBaseUrl()}/auth/callback`;
 const DEEPLINK_CALLBACK = 'readest://auth-callback';
-const USE_APPLE_SIGN_IN = process.env['NEXT_PUBLIC_USE_APPLE_SIGN_IN'] === 'true';
 
 // A book stays open in the reader beneath while the login page sits over it
 // (the reader keeps its books when a page opens on top, #6607).
@@ -94,7 +92,7 @@ export default function AuthPage() {
     // where custom URL schemes are not supported
     if (
       !useCustomeOAuth.current &&
-      (process.env.NODE_ENV === 'production' || appService?.isMobileApp || USE_APPLE_SIGN_IN)
+      (process.env.NODE_ENV === 'production' || appService?.isMobileApp)
     ) {
       if (appService?.isMobileApp) {
         return isOAuth ? DEEPLINK_CALLBACK : WEB_AUTH_CALLBACK;
@@ -111,30 +109,6 @@ export default function AuthPage() {
     return process.env.NODE_ENV === 'production'
       ? WEB_AUTH_CALLBACK
       : `${window.location.origin}/auth/callback`;
-  };
-
-  const tauriSignInApple = async () => {
-    if (!supabase) {
-      throw new Error('No backend connected');
-    }
-    supabase.auth.signOut();
-    const request = {
-      scope: ['fullName', 'email'] as Scope[],
-    };
-    if (appService?.isIOSApp || USE_APPLE_SIGN_IN) {
-      const appleAuthResponse = await getAppleIdAuth(request);
-      if (appleAuthResponse.identityToken) {
-        const { error } = await supabase.auth.signInWithIdToken({
-          provider: 'apple',
-          token: appleAuthResponse.identityToken,
-        });
-        if (error) {
-          console.error('Authentication error:', error);
-        }
-      }
-    } else {
-      console.log('Sign in with Apple on this platform is not supported yet');
-    }
   };
 
   const tauriSignIn = async (provider: OAuthProvider) => {
@@ -170,13 +144,6 @@ export default function AuthPage() {
     } else {
       await openUrl(data.url);
     }
-  };
-
-  const tauriProviderSignIn = async (provider: OAuthProvider) => {
-    if (provider === 'apple' && (appService?.isIOSApp || USE_APPLE_SIGN_IN)) {
-      return tauriSignInApple();
-    }
-    return tauriSignIn(provider);
   };
 
   const webProviderSignIn = async (provider: OAuthProvider) => {
@@ -230,7 +197,7 @@ export default function AuthPage() {
     try {
       if (
         !useCustomeOAuth.current &&
-        (process.env.NODE_ENV === 'production' || appService?.isMobileApp || USE_APPLE_SIGN_IN)
+        (process.env.NODE_ENV === 'production' || appService?.isMobileApp)
       ) {
         const { getCurrentWindow } = await import('@tauri-apps/api/window');
         const currentWindow = getCurrentWindow();
@@ -494,7 +461,7 @@ export default function AuthPage() {
               supabaseClient={supabase}
               magicLink={true}
               redirectTo={getTauriRedirectTo(false)}
-              onProviderSignIn={tauriProviderSignIn}
+              onProviderSignIn={tauriSignIn}
             />
           )}
         </div>

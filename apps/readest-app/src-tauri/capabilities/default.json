@@ -152,7 +152,6 @@
     "process:allow-restart",
     "oauth:allow-start",
     "oauth:allow-cancel",
-    "sign-in-with-apple:default",
     "opener:default",
     {
       "identifier": "opener:allow-open-url",
@@ -237,7 +236,6 @@
     "allow-parse-pdf-metadata",
     "allow-render-pdf-cover",
     "allow-auth-with-safari",
-    "allow-start-apple-sign-in",
     "allow-set-traffic-lights",
     "allow-set-window-title",
     "allow-show-lookup-popover",

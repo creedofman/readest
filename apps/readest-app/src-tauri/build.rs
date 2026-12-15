@@ -58,7 +58,6 @@ fn main() {
             "parse_pdf_metadata",
             "render_pdf_cover",
             "auth_with_safari",
-            "start_apple_sign_in",
             "set_traffic_lights",
             "set_window_title",
             "show_lookup_popover",
