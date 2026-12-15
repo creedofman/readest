@@ -89,7 +89,7 @@ export const SUPPORTED_IMAGE_EXTS = ['png', 'jpg', 'jpeg'];
 export const IMAGE_ACCEPT_FORMATS = SUPPORTED_IMAGE_EXTS.map((ext) => `.${ext}`).join(', ');
 
 export const DEFAULT_KOSYNC_SETTINGS = {
-  serverUrl: 'https://sync.koreader.rocks/', // https://kosync.ak-team.com:3042/
+  serverUrl: process.env['NEXT_PUBLIC_KOSYNC_SERVER_URL'] || 'https://sync.koreader.rocks/', // https://kosync.ak-team.com:3042/
   username: '',
   userkey: '',
   deviceId: '',

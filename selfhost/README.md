@@ -14,6 +14,7 @@ vX ── selfhost: patches (hand-written) ── selfhost: tooling (this folder
 | `.env.production` | non-secret build defaults: base URLs, `NEXT_PUBLIC_SELF_HOSTED`, updater off, PostHog off, OAuth buttons hidden on web |
 | auth providers | `NEXT_PUBLIC_AUTH_PROVIDERS` picks the OAuth buttons (unset = all, as upstream) |
 | koplugin | sync/auth base URLs, default `supabase_url`, self-update disabled |
+| KOSync default | `NEXT_PUBLIC_KOSYNC_SERVER_URL` (Dockerfile build arg, web image only) sets the default KOSync server; unset = upstream. Unconfigured saved settings are migrated in `settingsService.ts` |
 | iOS plist | `ITSAppUsesNonExemptEncryption=false` |
 | `selfhost/` | this folder (new files only) |
 | identity (generated) | `python3 selfhost/rename.py`: bundle ID `com.hobbithomeschool.readest`, team `52D9QF648D`, `applinks:readest.mndlr.com`, CarPlay and Google Drive scheme removed. Never rebased: drop and re-create it after every merge. |

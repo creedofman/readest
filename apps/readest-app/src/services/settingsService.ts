@@ -15,6 +15,7 @@ import {
   DEFAULT_TTS_CONFIG,
   DEFAULT_MOBILE_VIEW_SETTINGS,
   DEFAULT_SYSTEM_SETTINGS,
+  DEFAULT_KOSYNC_SETTINGS,
   DEFAULT_CJK_VIEW_SETTINGS,
   DEFAULT_MOBILE_READSETTINGS,
   DEFAULT_SCREEN_CONFIG,
@@ -193,6 +194,16 @@ export async function loadSettings(ctx: Context): Promise<SystemSettings> {
 
   if (!settings.kosync.deviceId) {
     settings.kosync.deviceId = uuidv4();
+    await saveSettings(ctx.fs, settings);
+  }
+
+  const kosyncDefault = DEFAULT_KOSYNC_SETTINGS.serverUrl;
+  if (
+    settings.kosync.serverUrl === 'https://sync.koreader.rocks/' &&
+    !settings.kosync.userkey &&
+    settings.kosync.serverUrl !== kosyncDefault
+  ) {
+    settings.kosync.serverUrl = kosyncDefault;
     await saveSettings(ctx.fs, settings);
   }
 
