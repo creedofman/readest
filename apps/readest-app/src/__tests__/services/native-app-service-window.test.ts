@@ -342,6 +342,19 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+describe('NativeAppService in-app purchases', () => {
+  test('iOS has IAP by default', async () => {
+    const service = await loadServiceWithOS('ios');
+    expect(service.hasIAP).toBe(true);
+  });
+
+  test('a self-hosted iOS build has no IAP', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', 'true');
+    const service = await loadServiceWithOS('ios');
+    expect(service.hasIAP).toBe(false);
+  });
+});
+
 describe('NativeAppService folder import', () => {
   test.each([
     ['ios', 'appstore', true],
