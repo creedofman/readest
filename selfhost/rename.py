@@ -63,6 +63,9 @@ BLOCK_EDITS = [
     (TAURI / "Info-ios.plist",
      r"\s*<key>CPTemplateApplicationSceneSessionRoleApplication</key>\s*<array>.*?</array>", ""),
     (TAURI / "Info-ios.plist", r"; retain the separate CarPlay role below\.", "."),
+    # Native Sign in with Apple removed: drop the entitlement.
+    (APPLE / "Readest_iOS/Readest_iOS.entitlements",
+     r"\s*<key>com\.apple\.developer\.applesignin</key>\s*<array>.*?</array>", ""),
     # Google Drive OAuth scheme (no Google).
     (TAURI / "Info-ios.plist",
      r"\s*<!-- Google Drive OAuth.*?-->\s*<dict>\s*<key>CFBundleURLName</key>\s*"
