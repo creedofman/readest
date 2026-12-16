@@ -40,6 +40,10 @@ ARG NEXT_PUBLIC_OBJECT_STORAGE_TYPE
 ARG NEXT_PUBLIC_STORAGE_FIXED_QUOTA
 ARG NEXT_PUBLIC_TRANSLATION_FIXED_QUOTA
 ARG NEXT_PUBLIC_KOSYNC_SERVER_URL=https://kosync.mndlr.com/
+ARG NEXT_PUBLIC_WEB_BASE_URL=https://readest.mndlr.com
+ARG NEXT_PUBLIC_NODE_BASE_URL=https://readest.mndlr.com
+ENV NEXT_PUBLIC_WEB_BASE_URL=$NEXT_PUBLIC_WEB_BASE_URL
+ENV NEXT_PUBLIC_NODE_BASE_URL=$NEXT_PUBLIC_NODE_BASE_URL
 COPY --from=dependencies /app/node_modules /app/node_modules
 COPY --from=dependencies /app/apps/readest-app/node_modules /app/apps/readest-app/node_modules
 COPY --from=dependencies /app/apps/readest-app/public/vendor /app/apps/readest-app/public/vendor
