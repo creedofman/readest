@@ -148,7 +148,9 @@ describe('feed books and the cloud book channel (issue #5307)', () => {
 
     renderHook(() => useBooksSync());
 
-    await waitFor(() => expect(appService.saveLibraryBooks).toHaveBeenCalled());
+    // A pull matching no local book and adopting nothing saves nothing.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(appService.saveLibraryBooks).not.toHaveBeenCalled();
     expect(useLibraryStore.getState().library.map((book) => book.hash)).toEqual([]);
   });
 

@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { SystemSettings } from '@/types/settings';
 import { Book, BookConfig, BookFormat, BookNote } from '@/types/book';
 import { EnvConfigType } from '@/services/environment';
+import { SaveLibraryBooksOptions } from '@/types/system';
 import { BookDoc } from '@/libs/document';
 import { useLibraryStore } from './libraryStore';
 
@@ -32,18 +33,26 @@ import { useLibraryStore } from './libraryStore';
 // happens via flushPendingLibrarySave() on hook unmount + window blur.
 const LIBRARY_SAVE_THROTTLE_MS = 30_000;
 let librarySaveTimeoutId: ReturnType<typeof setTimeout> | null = null;
-let librarySaveAppService: { saveLibraryBooks: (books: Book[]) => Promise<void> } | null = null;
-const scheduleLibrarySave = (appService: {
-  saveLibraryBooks: (books: Book[]) => Promise<void>;
-}) => {
+type LibrarySaver = {
+  saveLibraryBooks: (books: Book[], options?: SaveLibraryBooksOptions) => Promise<void>;
+};
+let librarySaveAppService: LibrarySaver | null = null;
+const pendingLibrarySaveHashes = new Set<string>();
+const takePendingHashes = (): SaveLibraryBooksOptions => {
+  const changedHashes = Array.from(pendingLibrarySaveHashes);
+  pendingLibrarySaveHashes.clear();
+  return { changedHashes };
+};
+const scheduleLibrarySave = (appService: LibrarySaver, hash: string) => {
   librarySaveAppService = appService;
+  pendingLibrarySaveHashes.add(hash);
   if (librarySaveTimeoutId != null) return;
   librarySaveTimeoutId = setTimeout(() => {
     librarySaveTimeoutId = null;
     const svc = librarySaveAppService;
     if (!svc) return;
     const { library } = useLibraryStore.getState();
-    svc.saveLibraryBooks(library).catch((err) => {
+    svc.saveLibraryBooks(library, takePendingHashes()).catch((err) => {
       console.warn('Throttled library save failed:', err);
     });
   }, LIBRARY_SAVE_THROTTLE_MS);
@@ -53,7 +62,7 @@ export const flushPendingLibrarySave = async () => {
   clearTimeout(librarySaveTimeoutId);
   librarySaveTimeoutId = null;
   const { library } = useLibraryStore.getState();
-  await librarySaveAppService.saveLibraryBooks(library);
+  await librarySaveAppService.saveLibraryBooks(library, takePendingHashes());
 };
 
 export interface BookData {
@@ -149,7 +158,7 @@ export const useBookDataStore = create<BookDataState>((set, get) => ({
     settings: SystemSettings,
   ) => {
     const appService = await envConfig.getAppService();
-    const { library, hashIndex, setLibrary } = useLibraryStore.getState();
+    const { library, hashIndex, moveBookToFront } = useLibraryStore.getState();
     const hash = bookKey.split('-')[0]!;
     const idx = hashIndex.get(hash);
     if (idx === undefined) return;
@@ -166,8 +175,18 @@ export const useBookDataStore = create<BookDataState>((set, get) => ({
       updatedAt: now,
       downloadedAt: original.downloadedAt || now,
     };
-    const newLibrary = [updatedBook, ...library.slice(0, idx), ...library.slice(idx + 1)];
-    setLibrary(newLibrary);
+    if (idx === 0) {
+      // Already at the front (the steady state while reading): positions,
+      // hashIndex and groups are unchanged.
+      const newLibrary = library.slice();
+      newLibrary[0] = updatedBook;
+      useLibraryStore.setState({
+        library: newLibrary,
+        visibleLibrary: newLibrary.filter((b) => !b.deletedAt),
+      });
+    } else {
+      moveBookToFront(updatedBook);
+    }
 
     // Refresh updatedAt immutably via the store rather than mutating the
     // caller-provided object. This notifies Zustand subscribers and works
@@ -181,7 +200,7 @@ export const useBookDataStore = create<BookDataState>((set, get) => ({
     // Library JSON write: throttled (see scheduleLibrarySave docs) so a
     // burst of saveConfig calls during reading doesn't fire IPC on every
     // page turn.
-    scheduleLibrarySave(appService);
+    scheduleLibrarySave(appService, hash);
   },
   updateBooknotes: (key: string, booknotes: BookNote[]) => {
     let updatedConfig: BookConfig | undefined;

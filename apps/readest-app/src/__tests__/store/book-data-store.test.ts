@@ -367,6 +367,26 @@ describe('bookDataStore', () => {
       expect(after).not.toBe(before);
     });
 
+    test('updates a front book in place, keeping hashIndex', async () => {
+      const saveBookConfig = vi.fn().mockResolvedValue(undefined);
+      const saveLibraryBooks = vi.fn().mockResolvedValue(undefined);
+      const envConfig = makeEnvConfig({ saveBookConfig, saveLibraryBooks });
+
+      useLibraryStore
+        .getState()
+        .setLibrary([makeLibraryBook({ hash: 'h1' }), makeLibraryBook({ hash: 'h2' })]);
+      const indexBefore = useLibraryStore.getState().hashIndex;
+
+      const data = makeBookData('h1', { progress: [10, 100] });
+      useBookDataStore.setState({ booksData: { h1: data } });
+      await useBookDataStore.getState().saveConfig(envConfig, 'h1', data.config!, FAKE_SETTINGS);
+
+      const state = useLibraryStore.getState();
+      expect(state.hashIndex).toBe(indexBefore);
+      expect(state.library[0]!.progress).toEqual([10, 100]);
+      expect(state.library.map((b) => b.hash)).toEqual(['h1', 'h2']);
+    });
+
     test('moves the saved book to the front of the library', async () => {
       const saveBookConfig = vi.fn().mockResolvedValue(undefined);
       const saveLibraryBooks = vi.fn().mockResolvedValue(undefined);

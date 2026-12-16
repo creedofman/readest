@@ -342,8 +342,13 @@ export const useBooksSync = () => {
     }
 
     const updatedLibrary = await Promise.all(liveLibrary.map(processOldBook));
-    setLibrary(updatedLibrary);
-    appService?.saveLibraryBooks(updatedLibrary);
+    // A pull that matches no local book changes nothing: skip the re-sort and save.
+    if (oldBooks.length > 0) {
+      setLibrary(updatedLibrary);
+      appService?.saveLibraryBooks(updatedLibrary, {
+        changedHashes: oldBooks.map((book) => book.hash),
+      });
+    }
 
     const bookHashesInLibrary = new Set(updatedLibrary.map((book) => book.hash));
     // `uploadedAt` gates adoption so a peer never shelves a book whose file it
@@ -388,6 +393,9 @@ export const useBooksSync = () => {
     if (newBooks.length > 0) {
       setIsSyncing(true);
     }
+    const PUBLISH_INTERVAL_MS = 2000;
+    let lastPublishAt = 0;
+    let unpublished = false;
     try {
       const batchSize = 500;
       for (let i = 0; i < newBooks.length; i += batchSize) {
@@ -404,14 +412,25 @@ export const useBooksSync = () => {
         await Promise.all(batch.map(processNewBook));
         const progress = Math.min((i + batchSize) / newBooks.length, 1);
         setSyncProgress(progress);
-        setLibrary([...updatedLibrary]);
+        // Publishing re-derives every shelf from the full array; throttle it.
+        const isLastBatch = i + batchSize >= newBooks.length;
+        if (isLastBatch || Date.now() - lastPublishAt >= PUBLISH_INTERVAL_MS) {
+          setLibrary([...updatedLibrary]);
+          lastPublishAt = Date.now();
+          unpublished = false;
+        } else {
+          unpublished = true;
+        }
       }
     } catch (err) {
       console.error('Error updating new books:', err);
     } finally {
+      if (unpublished) setLibrary([...updatedLibrary]);
       // Saving once per sync: each save rewrites the whole library file.
       if (newBooks.length > 0) {
-        appService?.saveLibraryBooks(updatedLibrary);
+        appService?.saveLibraryBooks(updatedLibrary, {
+          changedHashes: [...oldBooks.map((b) => b.hash), ...newBooks.map((b) => b.hash)],
+        });
       }
       if (newBooks.length > 0) {
         setIsSyncing(false);

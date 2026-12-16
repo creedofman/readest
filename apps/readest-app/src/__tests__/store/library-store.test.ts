@@ -433,6 +433,23 @@ describe('libraryStore', () => {
       expect(names).toContain('Science');
     });
 
+    test('expands nested group paths and dedupes shared names', () => {
+      useLibraryStore.setState({
+        library: [
+          makeBook({ hash: 'a', groupName: 'Fiction/SciFi/Space' }),
+          makeBook({ hash: 'b', groupName: 'Fiction/SciFi/Space' }),
+          makeBook({ hash: 'c', groupName: 'Fiction/Fantasy' }),
+        ],
+      });
+      useLibraryStore.getState().refreshGroups();
+
+      const names = useLibraryStore
+        .getState()
+        .getGroups()
+        .map((g) => g.name);
+      expect(names).toEqual(['Fiction', 'Fiction/Fantasy', 'Fiction/SciFi', 'Fiction/SciFi/Space']);
+    });
+
     test('ignores deleted books', () => {
       const books = [makeBook({ hash: 'a', groupName: 'Fiction', deletedAt: 999 })];
       useLibraryStore.setState({ library: books });

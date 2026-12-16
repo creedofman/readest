@@ -44,6 +44,7 @@ interface LibraryState {
     progress: [number, number],
     readingStatus: ReadingStatus | undefined,
   ) => void;
+  moveBookToFront: (book: Book) => void;
   updateBook: (envConfig: EnvConfigType, book: Book) => Promise<void>;
   updateBooks: (
     envConfig: EnvConfigType,
@@ -169,16 +170,26 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     const { library, hashIndex } = get();
     const idx = hashIndex.get(book.hash);
     // Build the new library immutably — never mutate the previous-state array.
-    const newLibrary =
-      idx !== undefined
-        ? [...library.slice(0, idx), book, ...library.slice(idx + 1)]
-        : library.slice();
+    const newLibrary = library.slice();
+    if (idx !== undefined) newLibrary[idx] = book;
+    set({
+      library: newLibrary,
+      visibleLibrary: newLibrary.filter((b) => !b.deletedAt),
+    });
+    await appService.saveLibraryBooks(newLibrary, { changedHashes: [book.hash] });
+  },
+  // Move one book to index 0 with its updated row. Group membership is
+  // unchanged, so groups are not recomputed.
+  moveBookToFront: (book) => {
+    const { library, hashIndex } = get();
+    const idx = hashIndex.get(book.hash);
+    if (idx === undefined) return;
+    const newLibrary = [book, ...library.slice(0, idx), ...library.slice(idx + 1)];
     set({
       library: newLibrary,
       hashIndex: buildHashIndex(newLibrary),
       visibleLibrary: newLibrary.filter((b) => !b.deletedAt),
     });
-    await appService.saveLibraryBooks(newLibrary);
   },
   updateBooks: async (
     envConfig: EnvConfigType,
@@ -214,7 +225,9 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
 
     if (!options?.skipSave) {
       const appService = await envConfig.getAppService();
-      await appService.saveLibraryBooks(newLibrary);
+      await appService.saveLibraryBooks(newLibrary, {
+        changedHashes: books.map((b) => b.hash),
+      });
     }
   },
 
@@ -242,17 +255,21 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     const { library } = get();
     const groups: Record<string, string> = {};
 
-    library.forEach((book) => {
+    const names = new Set<string>();
+    for (const book of library) {
       if (book.groupName && book.groupName !== BOOK_UNGROUPED_NAME && !book.deletedAt) {
-        groups[md5Fingerprint(book.groupName)] = book.groupName;
-        let nextSlashIndex = book.groupName.indexOf('/', 0);
-        while (nextSlashIndex > 0) {
-          const groupName = book.groupName.substring(0, nextSlashIndex);
-          groups[md5Fingerprint(groupName)] = groupName;
-          nextSlashIndex = book.groupName.indexOf('/', nextSlashIndex + 1);
-        }
+        names.add(book.groupName);
       }
-    });
+    }
+    for (const name of names) {
+      groups[md5Fingerprint(name)] = name;
+      let nextSlashIndex = name.indexOf('/', 0);
+      while (nextSlashIndex > 0) {
+        const groupName = name.substring(0, nextSlashIndex);
+        groups[md5Fingerprint(groupName)] = groupName;
+        nextSlashIndex = name.indexOf('/', nextSlashIndex + 1);
+      }
+    }
 
     set({ groups });
   },
