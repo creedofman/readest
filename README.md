@@ -42,6 +42,109 @@
   </a>
 </div>
 
+## Self-host fork
+
+This is the `selfhost` branch of a fork of [readest/readest](https://github.com/readest/readest). It tracks upstream release tags plus a small patch series. Compared with upstream:
+
+- Self-hosted Supabase-style backend (Postgres, GoTrue, PostgREST, Kong) instead of Readest Cloud.
+- S3-compatible object storage for book files.
+- Plan/premium UI hidden, storage and translation quotas fixed by env vars, no in-app purchases.
+- KOSync, OPDS, metadata (Calibre, LLM) and the KOReader plugin point at your own servers.
+- Share links, deep links and OPDS use your domain, not readest.com.
+- Server-side cover thumbnails (sharp, cached in S3).
+- Identity rename tooling (`selfhost/rename.py`) for your own Apple bundle ID and team. Apple builds only.
+
+Full patch-by-patch list, secrets handling and the upstream merge routine: [selfhost/README.md](selfhost/README.md). The upstream README follows below.
+
+### Running Readest self-hosted
+
+**Architecture.** The web app (Next.js standalone, built from this repo's `Dockerfile`) talks to a Supabase-style backend:
+
+| Service | Role |
+| --- | --- |
+| `db` | Postgres (`supabase/postgres`) |
+| `auth` | GoTrue: email sign-up, sessions, JWTs |
+| `rest` | PostgREST: database API |
+| `kong` | API gateway in front of `auth` and `rest` |
+| `s3` | S3-compatible store. The example uses versitygw; MinIO, Garage or AWS S3 also work |
+| `s3-setup` | One-shot job that creates the buckets |
+| `client` | The Readest web app (port 3000) |
+
+**Prerequisites:** Docker with Compose, a domain with a TLS reverse proxy, an S3-compatible store, and an SMTP server for auth emails.
+
+**Files:** [selfhost/docker-compose.example.yml](selfhost/docker-compose.example.yml) (generic stack) and [selfhost/.env.example](selfhost/.env.example) (variable names with placeholders). The compose file reuses the SQL and Kong config in `docker/volumes/`.
+
+#### 1. Build the web image
+
+`NEXT_PUBLIC_*` values are baked in at build time, so build the image yourself:
+
+```bash
+docker build --target production-stage -t readest-selfhost -f Dockerfile \
+  --build-arg NEXT_PUBLIC_SUPABASE_URL=https://readest.example.com \
+  --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=<your anon key> \
+  --build-arg NEXT_PUBLIC_API_BASE_URL=https://readest.example.com \
+  --build-arg NEXT_PUBLIC_OBJECT_STORAGE_TYPE=s3 \
+  --build-arg NEXT_PUBLIC_WEB_BASE_URL=https://readest.example.com \
+  --build-arg NEXT_PUBLIC_NODE_BASE_URL=https://readest.example.com \
+  --build-arg NEXT_PUBLIC_KOSYNC_SERVER_URL=https://kosync.example.com/ \
+  --build-arg NEXT_PUBLIC_STORAGE_FIXED_QUOTA=322122547200 \
+  --build-arg NEXT_PUBLIC_TRANSLATION_FIXED_QUOTA=50000 .
+```
+
+The Dockerfile and `apps/readest-app/.env.production` still default to the fork owner's domain. Override every URL above, or edit those defaults.
+
+#### 2. Runtime environment
+
+Set these on the `client` service (and the backend ones on their services). Names only; see `.env.example` for placeholders.
+
+Core:
+- `SELF_HOSTED`: `true` unlocks premium features and hides plan UI.
+- `SUPABASE_URL`: internal gateway URL (`http://kong:8000`).
+- `SUPABASE_PUBLIC_URL`: public gateway URL used by browsers.
+- `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`: JWTs signed with `JWT_SECRET`.
+- `API_BASE_URL`: public URL of the web app.
+- `JWT_SECRET`, `POSTGRES_PASSWORD`: shared by `db`, `auth`, `rest`.
+- `STORAGE_FIXED_QUOTA` (bytes), `TRANSLATION_FIXED_QUOTA` (characters): fixed quotas for every user.
+- `READEST_TRUSTED_PRIVATE_HOSTS`: LAN hosts the OPDS/KOSync proxy may reach (private addresses are blocked by default).
+- `FONT_BASE_URL`: base URL for extra fonts.
+
+Auth (GoTrue):
+- `GOTRUE_SITE_URL`: public URL of the web app.
+- `GOTRUE_URI_ALLOW_LIST`: allowed redirect URLs.
+- `GOTRUE_SMTP_HOST`, `GOTRUE_SMTP_USER`, `GOTRUE_SMTP_PASS`: SMTP for confirmation and recovery mail.
+
+Storage:
+- `OBJECT_STORAGE_TYPE`: `s3`.
+- `S3_ENDPOINT`: internal S3 URL. `S3_PUBLIC_ENDPOINT`: URL browsers use for presigned uploads and downloads.
+- `S3_REGION`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
+
+Optional:
+- `COVER_THUMB_SECRET`: signs server cover-thumbnail URLs.
+- `CALIBRE_SERVER_URL`: enables the Calibre metadata provider.
+- `METADATA_LLM_BASE_URL`, `METADATA_LLM_MODEL`: OpenAI-compatible endpoint for LLM metadata extraction.
+
+#### 3. Bring it up
+
+```bash
+cd selfhost
+cp .env.example .env            # then fill in every <GENERATE_ME>
+cp docker-compose.example.yml docker-compose.yml
+# edit docker-compose.yml: replace readest.example.com with your domain
+docker compose up -d
+```
+
+1. **Generate secrets.** `openssl rand -hex 32` for `JWT_SECRET`, `POSTGRES_PASSWORD`, `S3_SECRET_ACCESS_KEY`, `COVER_THUMB_SECRET`. Sign two HS256 JWTs with `JWT_SECRET` (payloads `{"role":"anon"}` and `{"role":"service_role"}`) for `ANON_KEY` and `SERVICE_ROLE_KEY`. The anon key must be the same one you give the image build.
+2. **Migrations.** On first boot the `db` container applies `docker/volumes/db/init/schema.sql`, then every file in `docker/volumes/db/migrations/` through `apply-migrations.sh`. Applied files are recorded in `readest_meta.migrations`. After upgrading to a release with new migrations, run: `docker compose exec db /docker-entrypoint-initdb.d/zz-readest-migrations.sh`.
+3. **Buckets.** `s3-setup` creates `readest-files`, `readest-send-inbox` and `readest-public`. With another S3 store, create them yourself and drop `s3` and `s3-setup`.
+4. **Reverse proxy.** Terminate TLS, then route: the web app to `client:3000`; `/auth/v1/` and `/rest/v1/` on the same domain to `kong:8000`; `S3_PUBLIC_ENDPOINT` to the S3 service. See `docker/nginx.conf.example` for a starting point.
+5. **First user.** Open the site and sign up with email (GoTrue sends a confirmation mail through your SMTP). Without SMTP, set `ENABLE_EMAIL_AUTOCONFIRM=true`. Set `DISABLE_SIGNUP=true` afterwards to close registration.
+
+#### Native apps and KOReader
+
+iOS/macOS apps need their own build with matching `NEXT_PUBLIC_*` values. See [selfhost/README.md](selfhost/README.md) and [selfhost/env.native.example](selfhost/env.native.example). `selfhost/rename.py` rewrites the Apple bundle ID and team; the web image does not need it. Changing `JWT_SECRET` or the anon key means rebuilding the web image and all native apps.
+
+This fork follows upstream release tags and is maintained for one deployment. Expect to adapt it, and check `git log --oneline <tag>..selfhost` before merging.
+
 ## Features
 
 

@@ -1,0 +1,172 @@
+# Example self-hosted Readest stack (generic). Copy to docker-compose.yml next to a
+# filled-in .env (see .env.example). Paths below assume you run it from selfhost/.
+# Build the client image first:  docker build --target production-stage -t readest-selfhost -f Dockerfile .
+services:
+  db:
+    image: supabase/postgres:15.8.1.085
+    restart: unless-stopped
+    volumes:
+      - ../docker/volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:Z
+      - ../docker/volumes/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:Z
+      - ../docker/volumes/db/init/schema.sql:/docker-entrypoint-initdb.d/init-scripts/100-schema.sql:Z
+      - ../docker/volumes/db/migrations:/readest-migrations:Z
+      - ../docker/volumes/db/apply-migrations.sh:/docker-entrypoint-initdb.d/zz-readest-migrations.sh:Z
+      - db-data:/var/lib/postgresql/data:Z
+      - db-config:/etc/postgresql-custom
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: 5432
+      POSTGRES_PORT: 5432
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: postgres
+      POSTGRES_DB: postgres
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXP: 3600
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "log_min_messages=fatal"]
+
+  kong:
+    image: kong:2.8.1
+    restart: unless-stopped
+    ports:
+      - "8000:8000/tcp"   # API gateway: point your reverse proxy's /auth/v1, /rest/v1 here
+    volumes:
+      - ../docker/volumes/api/kong.yml:/home/kong/temp.yml:ro,z
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /home/kong/kong.yml
+      KONG_DNS_ORDER: LAST,A,CNAME
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+    entrypoint: bash -c 'eval "echo \"$$(cat ~/temp.yml)\"" > ~/kong.yml && /docker-entrypoint.sh kong docker-start'
+
+  auth:
+    image: supabase/gotrue:v2.185.0
+    restart: unless-stopped
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: https://readest.example.com
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_SITE_URL: https://readest.example.com
+      GOTRUE_URI_ALLOW_LIST: ${ADDITIONAL_REDIRECT_URLS}
+      GOTRUE_DISABLE_SIGNUP: ${DISABLE_SIGNUP}
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_MAILER_AUTOCONFIRM: ${ENABLE_EMAIL_AUTOCONFIRM}
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify
+      GOTRUE_SMTP_HOST: ${SMTP_HOST}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT}
+      GOTRUE_SMTP_USER: ${SMTP_USER}
+      GOTRUE_SMTP_PASS: ${SMTP_PASS}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL}
+      GOTRUE_SMTP_SENDER_NAME: Readest
+      # Only for native Apple sign-in; remove if you do not use it.
+      # GOTRUE_EXTERNAL_APPLE_ENABLED: "true"
+      # GOTRUE_EXTERNAL_APPLE_CLIENT_ID: com.example.readest
+
+  rest:
+    image: postgrest/postgrest:v14.3
+    restart: unless-stopped
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public,graphql_public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_SECRET: ${JWT_SECRET}
+      PGRST_APP_SETTINGS_JWT_EXP: 3600
+    command: ["postgrest"]
+
+  # Any S3-compatible store works (MinIO, Garage, Ceph, AWS S3 ...). This one is versitygw.
+  s3:
+    image: versity/versitygw:v1.12.0
+    restart: unless-stopped
+    ports:
+      - "7070:7070"   # must be reachable by browsers (presigned URLs) via S3_PUBLIC_ENDPOINT
+    environment:
+      VGW_BACKEND: posix
+      VGW_BACKEND_ARG: /srv/buckets
+      VGW_META_SIDECAR: /srv/meta
+      VGW_PORT: ":7070"
+      VGW_REGION: us-east-1
+      VGW_HEALTH: /health
+      ROOT_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      ROOT_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+    volumes:
+      - s3-data:/srv
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7070/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # One-shot: creates the buckets, then exits.
+  s3-setup:
+    image: amazon/aws-cli:2.43.7
+    restart: "no"
+    depends_on:
+      s3:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        for b in readest-files readest-send-inbox readest-public; do
+          aws --endpoint-url http://s3:7070 s3api head-bucket --bucket $$b 2>/dev/null ||
+          aws --endpoint-url http://s3:7070 s3api create-bucket --bucket $$b || exit 1;
+        done; aws --endpoint-url http://s3:7070 s3api list-buckets --query 'Buckets[].Name'
+
+  client:
+    image: readest-selfhost:latest   # built locally, see README
+    pull_policy: missing
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      SUPABASE_URL: http://kong:8000
+      SUPABASE_PUBLIC_URL: https://readest.example.com
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      API_BASE_URL: https://readest.example.com
+      S3_ENDPOINT: http://s3:7070
+      S3_PUBLIC_ENDPOINT: https://s3.readest.example.com
+      S3_REGION: us-east-1
+      S3_BUCKET_NAME: readest-files
+      TEMP_STORAGE_PUBLIC_BUCKET_NAME: readest-public
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+      OBJECT_STORAGE_TYPE: s3
+      SELF_HOSTED: "true"
+      STORAGE_FIXED_QUOTA: "322122547200"     # bytes (300 GiB)
+      TRANSLATION_FIXED_QUOTA: "50000"        # characters per day
+      FONT_BASE_URL: ${FONT_BASE_URL}
+      READEST_TRUSTED_PRIVATE_HOSTS: ${READEST_TRUSTED_PRIVATE_HOSTS}
+      # Optional
+      COVER_THUMB_SECRET: ${COVER_THUMB_SECRET}
+      CALIBRE_SERVER_URL: ${CALIBRE_SERVER_URL}
+      METADATA_LLM_BASE_URL: ${METADATA_LLM_BASE_URL}
+      METADATA_LLM_MODEL: ${METADATA_LLM_MODEL}
+    depends_on:
+      - kong
+      - s3
+
+volumes:
+  db-config:
+  db-data:
+  s3-data:
