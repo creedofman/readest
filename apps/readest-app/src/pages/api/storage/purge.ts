@@ -3,6 +3,7 @@ import { corsAllMethods, runMiddleware } from '@/utils/cors';
 import { createSupabaseAdminClient } from '@/utils/supabase';
 import { validateUserAndToken } from '@/utils/access';
 import { deleteObject } from '@/utils/object';
+import { deleteCoverThumbFor } from '@/utils/coverThumb';
 
 interface BulkDeleteResult {
   success: string[];
@@ -73,6 +74,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         try {
           // Delete from storage
           await deleteObject(fileRecord.file_key);
+          await deleteCoverThumbFor(fileRecord.file_key);
 
           // Delete from database
           const { error: deleteError } = await supabase

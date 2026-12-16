@@ -3,6 +3,7 @@ import { corsAllMethods, runMiddleware } from '@/utils/cors';
 import { createSupabaseAdminClient } from '@/utils/supabase';
 import { validateUserAndToken } from '@/utils/access';
 import { deleteObject } from '@/utils/object';
+import { deleteCoverThumbFor } from '@/utils/coverThumb';
 import { parseBookFileKey } from '@/utils/bookFileKey';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -58,6 +59,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     try {
       await deleteObject(fileRecord.file_key);
+      await deleteCoverThumbFor(fileRecord.file_key);
       const { error: deleteError } = await supabase.from('files').delete().eq('id', fileRecord.id);
 
       if (deleteError) {

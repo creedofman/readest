@@ -87,14 +87,24 @@ export const s3Storage = {
     fileKey: string,
     body: ArrayBuffer | string,
     contentType: string,
+    metadata?: Record<string, string>,
   ) => {
     const putCommand = new PutObjectCommand({
       Bucket: bucketName,
       Key: fileKey,
       Body: body instanceof ArrayBuffer ? new Uint8Array(body) : body,
       ContentType: contentType,
+      Metadata: metadata,
     });
     return await s3Storage.getClient().send(putCommand);
+  },
+
+  getObject: async (bucketName: string, fileKey: string) => {
+    const response = await s3Storage
+      .getClient()
+      .send(new GetObjectCommand({ Bucket: bucketName, Key: fileKey }));
+    const body = await response.Body!.transformToByteArray();
+    return { body, metadata: response.Metadata ?? {} };
   },
 
   deleteObject: async (bucketName: string, fileKey: string) => {

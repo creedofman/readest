@@ -426,6 +426,9 @@ importers:
       semver:
         specifier: ^7.7.1
         version: 7.8.0
+      sharp:
+        specifier: '>=0.35.4 <0.36'
+        version: 0.35.5(@types/node@22.19.19)
       streamdown:
         specifier: ^1.6.10
         version: 1.6.11(@types/mdast@4.0.4)(micromark-util-types@2.0.2)(micromark@4.0.2)(react@19.2.9)
@@ -15849,7 +15852,7 @@ snapshots:
   normalize-package-data@6.0.2:
     dependencies:
       hosted-git-info: 7.0.2
-      semver: 7.8.0
+      semver: 7.8.5
       validate-npm-package-license: 3.0.4
 
   normalize-package-data@7.0.1:
