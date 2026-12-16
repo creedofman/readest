@@ -3,7 +3,7 @@ import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 import { NodeAppService } from '@/services/nodeAppService';
 import { fsTests } from './suites/fs-tests';
-import { libraryTests } from './suites/library-tests';
+import { libraryTests, libraryFileTests } from './suites/library-tests';
 import { bookTests } from './suites/book-tests';
 
 const FIXTURES_DIR = path.join(process.cwd(), 'src/__tests__/fixtures/data');
@@ -90,5 +90,6 @@ describe('NodeAppService', () => {
 
   fsTests(() => service);
   libraryTests(() => service);
+  libraryFileTests(() => service);
   bookTests(() => service, getBookFile);
 });

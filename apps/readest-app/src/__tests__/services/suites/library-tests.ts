@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Book } from '@/types/book';
 import { AppService } from '@/types/system';
 
-function makeBook(overrides: Partial<Book> = {}): Book {
+export function makeBook(overrides: Partial<Book> = {}): Book {
   return {
     hash: 'abc123',
     format: 'EPUB',
@@ -48,48 +48,6 @@ export function libraryTests(getService: () => AppService) {
       expect(titles).toEqual(['Book One', 'Book Three', 'Book Two']);
     });
 
-    it('should strip coverImageUrl when saving', async () => {
-      const service = getService();
-      const book = makeBook({ coverImageUrl: 'http://example.com/cover.jpg' });
-      await service.saveLibraryBooks([book]);
-
-      const raw = (await service.readFile('library.json', 'Books', 'text')) as string;
-      const parsed = JSON.parse(raw) as Book[];
-      expect(parsed[0]!.coverImageUrl).toBeUndefined();
-    });
-
-    it('should create backup file alongside main file', async () => {
-      const service = getService();
-      await service.saveLibraryBooks([makeBook()]);
-
-      expect(await service.exists('library.json', 'Books')).toBe(true);
-      expect(await service.exists('library.json.bak', 'Books')).toBe(true);
-    });
-
-    it('should fall back to backup when main file is corrupted', async () => {
-      const service = getService();
-      const book = makeBook({ hash: 'good' });
-      await service.saveLibraryBooks([book]);
-
-      // Corrupt the main file
-      await service.writeFile('library.json', 'Books', '{corrupted data!!!');
-
-      const loaded = await service.loadLibraryBooks();
-      expect(loaded).toHaveLength(1);
-      expect(loaded[0]!.hash).toBe('good');
-    });
-
-    it('should return empty array when both main and backup are corrupted', async () => {
-      const service = getService();
-      await service.saveLibraryBooks([makeBook()]);
-
-      await service.writeFile('library.json', 'Books', 'bad');
-      await service.writeFile('library.json.bak', 'Books', 'bad');
-
-      const loaded = await service.loadLibraryBooks();
-      expect(loaded).toEqual([]);
-    });
-
     it('should overwrite (and shrink) the library only when replace is set', async () => {
       const service = getService();
       await service.saveLibraryBooks([makeBook({ hash: 'old' })]);
@@ -124,23 +82,6 @@ export function libraryTests(getService: () => AppService) {
       expect(loaded[0]!.tags).toEqual(['fiction', 'sci-fi']);
       expect(loaded[0]!.groupName).toBe('Series A');
       expect(loaded[0]!.progress).toEqual([5, 100]);
-    });
-
-    it('should set updatedAt from lastUpdated for legacy books', async () => {
-      const service = getService();
-      // Write a legacy book JSON with lastUpdated but no updatedAt
-      const legacyBook = {
-        hash: 'legacy',
-        format: 'EPUB',
-        title: 'Old',
-        author: 'A',
-        createdAt: 1000,
-        lastUpdated: 5000,
-      };
-      await service.writeFile('library.json', 'Books', JSON.stringify([legacyBook]));
-
-      const loaded = await service.loadLibraryBooks();
-      expect(loaded[0]!.updatedAt).toBe(5000);
     });
 
     it('should clear the library when saving an empty array with replace', async () => {
@@ -207,6 +148,70 @@ export function libraryTests(getService: () => AppService) {
       const loaded = await service.loadLibraryBooks();
       expect(loaded).toHaveLength(1);
       expect(loaded[0]!.title).toBe('new');
+    });
+  });
+}
+
+/** Behaviour specific to the library.json blob backends (node, tauri). */
+export function libraryFileTests(getService: () => AppService) {
+  describe('Library file', () => {
+    it('should strip coverImageUrl when saving', async () => {
+      const service = getService();
+      const book = makeBook({ coverImageUrl: 'http://example.com/cover.jpg' });
+      await service.saveLibraryBooks([book]);
+
+      const raw = (await service.readFile('library.json', 'Books', 'text')) as string;
+      const parsed = JSON.parse(raw) as Book[];
+      expect(parsed[0]!.coverImageUrl).toBeUndefined();
+    });
+
+    it('should create backup file alongside main file', async () => {
+      const service = getService();
+      await service.saveLibraryBooks([makeBook()]);
+
+      expect(await service.exists('library.json', 'Books')).toBe(true);
+      expect(await service.exists('library.json.bak', 'Books')).toBe(true);
+    });
+
+    it('should fall back to backup when main file is corrupted', async () => {
+      const service = getService();
+      const book = makeBook({ hash: 'good' });
+      await service.saveLibraryBooks([book]);
+
+      // Corrupt the main file
+      await service.writeFile('library.json', 'Books', '{corrupted data!!!');
+
+      const loaded = await service.loadLibraryBooks();
+      expect(loaded).toHaveLength(1);
+      expect(loaded[0]!.hash).toBe('good');
+    });
+
+    it('should return empty array when both main and backup are corrupted', async () => {
+      const service = getService();
+      await service.saveLibraryBooks([makeBook()]);
+
+      await service.writeFile('library.json', 'Books', 'bad');
+      await service.writeFile('library.json.bak', 'Books', 'bad');
+
+      const loaded = await service.loadLibraryBooks();
+      expect(loaded).toEqual([]);
+    });
+
+    it('should set updatedAt from lastUpdated for legacy books', async () => {
+      const service = getService();
+      // Write a legacy book JSON with lastUpdated but no updatedAt
+      const legacyBook = {
+        hash: 'legacy',
+        format: 'EPUB',
+        title: 'Old',
+        author: 'A',
+        createdAt: 1000,
+        lastUpdated: 5000,
+      };
+      await service.writeFile('library.json', 'Books', JSON.stringify([legacyBook]));
+
+      const loaded = await service.loadLibraryBooks();
+      expect(loaded[0]!.updatedAt).toBe(5000);
     });
   });
 }

@@ -6,7 +6,13 @@ import { isSafariBrowser } from '@/utils/ua';
 import { getPathFilename, getURLFilename } from '@/utils/path';
 import { RemoteFile } from '@/utils/file';
 import { detectViewTransitionGroup, detectViewTransitionsAPI } from '@/utils/viewTransition';
+import { Book } from '@/types/book';
+import { SaveLibraryBooksOptions } from '@/types/system';
+import { getUserID } from '@/utils/access';
+import { buildCloudCoverThumbUrl, getCoverThumbToken } from '@/libs/storage';
 import { isPWA } from './environment';
+import { usesCloudCoverThumb } from './bookService';
+import { loadWebLibrary, saveWebLibrary } from './webLibraryDB';
 import { BaseAppService } from './appService';
 import {
   DATA_SUBDIR,
@@ -333,6 +339,32 @@ export class WebAppService extends BaseAppService {
     } catch (error) {
       console.error('Failed to run migrations:', error);
     }
+  }
+
+  override async loadLibraryBooks(): Promise<Book[]> {
+    const books = await loadWebLibrary(this.fs);
+    const userId = await getUserID();
+    const token = userId ? await getCoverThumbToken() : null;
+    const slow: Book[] = [];
+    for (const book of books) {
+      if (userId && token && usesCloudCoverThumb('web', book)) {
+        book.coverImageUrl = buildCloudCoverThumbUrl(userId, token, book);
+      } else {
+        slow.push(book);
+      }
+    }
+    for (let i = 0; i < slow.length; i += 20) {
+      await Promise.all(
+        slow.slice(i, i + 20).map(async (book) => {
+          book.coverImageUrl = await this.generateCoverImageUrl(book);
+        }),
+      );
+    }
+    return books;
+  }
+
+  override async saveLibraryBooks(books: Book[], options?: SaveLibraryBooksOptions): Promise<void> {
+    return saveWebLibrary(this.fs, books, options);
   }
 
   override resolvePath(fp: string, base: BaseDir): ResolvedPath {

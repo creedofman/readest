@@ -53,10 +53,7 @@ export const getCoverThumbToken = async (): Promise<string | null> => {
   return coverTokenInFlight;
 };
 
-export const getCloudCoverThumbUrl = async (book: Book): Promise<string | null> => {
-  const userId = await getUserID();
-  const token = userId && (await getCoverThumbToken());
-  if (!userId || !token) return null;
+export const buildCloudCoverThumbUrl = (userId: string, token: string, book: Book): string => {
   const query = new URLSearchParams({
     u: userId,
     h: book.hash,
@@ -64,6 +61,13 @@ export const getCloudCoverThumbUrl = async (book: Book): Promise<string | null> 
     k: token,
   });
   return `${getAPIBaseUrl()}/storage/cover-thumb?${query}`;
+};
+
+export const getCloudCoverThumbUrl = async (book: Book): Promise<string | null> => {
+  const userId = await getUserID();
+  const token = userId && (await getCoverThumbToken());
+  if (!userId || !token) return null;
+  return buildCloudCoverThumbUrl(userId, token, book);
 };
 
 export const createProgressHandler = (

@@ -3,7 +3,7 @@ import { join } from '@tauri-apps/api/path';
 import { mkdir, remove, writeTextFile, readTextFile } from '@tauri-apps/plugin-fs';
 import { NativeAppService } from '@/services/nativeAppService';
 import { fsTests } from './suites/fs-tests';
-import { libraryTests } from './suites/library-tests';
+import { libraryTests, libraryFileTests } from './suites/library-tests';
 import { bookTests } from './suites/book-tests';
 
 async function getBookFile(name: string): Promise<string> {
@@ -65,5 +65,6 @@ describe('NativeAppService', () => {
 
   fsTests(() => service);
   libraryTests(() => service);
+  libraryFileTests(() => service);
   bookTests(() => service, getBookFile);
 });

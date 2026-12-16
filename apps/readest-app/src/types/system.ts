@@ -91,6 +91,11 @@ export interface SaveLibraryBooksOptions {
    * Use when subsequent state changes depend on this write having completed.
    */
   throwOnFailure?: boolean;
+  /**
+   * Hint: only these books changed. Backends may skip diffing the rest.
+   * Native ignores it.
+   */
+  changedHashes?: Iterable<string>;
 }
 
 export interface AppService {
