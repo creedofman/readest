@@ -411,39 +411,44 @@ export const createBookFilter = (queryTerm: string | null) => {
     !item.deletedAt && matchesFieldedQuery(fielded, (field) => getBookFieldValues(item, field));
 };
 
-const createPlainBookFilter = (queryTerm: string | null) => (item: Book) => {
-  if (!queryTerm) return true;
-  if (item.deletedAt) return false;
-  let searchTerm: RegExp;
+const createPlainBookFilter = (queryTerm: string | null) => {
+  if (!queryTerm) return () => true;
+  let searchTerm: RegExp | null = null;
   try {
     searchTerm = new RegExp(queryTerm, 'i');
   } catch {
-    const lowerQuery = queryTerm.toLowerCase();
-    const title = formatTitle(item.title).toLowerCase();
-    const authors = formatAuthors(item.author).toLowerCase();
-
-    return (
-      title.includes(lowerQuery) ||
-      authors.includes(lowerQuery) ||
-      item.format.toLowerCase().includes(lowerQuery) ||
-      (item.groupName && item.groupName.toLowerCase().includes(lowerQuery)) ||
-      (item.metadata?.description &&
-        item.metadata.description.toLowerCase().includes(lowerQuery)) ||
-      getBookValuesText(item).toLowerCase().includes(lowerQuery) ||
-      getCalibreColumnsText(item).toLowerCase().includes(lowerQuery)
-    );
+    // Invalid regex: fall back to a plain substring search.
   }
-  const title = formatTitle(item.title);
-  const authors = formatAuthors(item.author);
-  return (
-    searchTerm.test(title) ||
-    searchTerm.test(authors) ||
-    searchTerm.test(item.format) ||
-    (item.groupName && searchTerm.test(item.groupName)) ||
-    (item.metadata?.description && searchTerm.test(item.metadata?.description)) ||
-    searchTerm.test(getBookValuesText(item)) ||
-    searchTerm.test(getCalibreColumnsText(item))
-  );
+  const lowerQuery = queryTerm.toLowerCase();
+  return (item: Book) => {
+    if (item.deletedAt) return false;
+    if (!searchTerm) {
+      const title = formatTitle(item.title).toLowerCase();
+      const authors = formatAuthors(item.author).toLowerCase();
+
+      return (
+        title.includes(lowerQuery) ||
+        authors.includes(lowerQuery) ||
+        item.format.toLowerCase().includes(lowerQuery) ||
+        (item.groupName && item.groupName.toLowerCase().includes(lowerQuery)) ||
+        (item.metadata?.description &&
+          item.metadata.description.toLowerCase().includes(lowerQuery)) ||
+        getBookValuesText(item).toLowerCase().includes(lowerQuery) ||
+        getCalibreColumnsText(item).toLowerCase().includes(lowerQuery)
+      );
+    }
+    const title = formatTitle(item.title);
+    const authors = formatAuthors(item.author);
+    return (
+      searchTerm.test(title) ||
+      searchTerm.test(authors) ||
+      searchTerm.test(item.format) ||
+      (item.groupName && searchTerm.test(item.groupName)) ||
+      (item.metadata?.description && searchTerm.test(item.metadata?.description)) ||
+      searchTerm.test(getBookValuesText(item)) ||
+      searchTerm.test(getCalibreColumnsText(item))
+    );
+  };
 };
 
 /**
@@ -570,6 +575,20 @@ const compareTitles = (a: string, b: string, uiLanguage: string): number => {
   return collator.compare(a, b);
 };
 
+const textCollators = new Map<string, Intl.Collator>();
+const compareText = (a: string, b: string, uiLanguage: string): number => {
+  const locale = uiLanguage || navigator.language;
+  let collator = textCollators.get(locale);
+  if (!collator) {
+    collator = new Intl.Collator(locale);
+    textCollators.set(locale, collator);
+  }
+  return collator.compare(a, b);
+};
+
+const toMillis = (value: number | string): number =>
+  typeof value === 'number' ? value : new Date(value).getTime();
+
 const stripLeadingArticle = (title: string): string =>
   title.replace(/^\s*(?:a|an|the)\s+(?=\S)/i, '');
 
@@ -594,14 +613,14 @@ const compareBookByKey = (
     case LibrarySortByType.Author: {
       const aAuthors = formatAuthors(a.author, a?.primaryLanguage || 'en', true);
       const bAuthors = formatAuthors(b.author, b?.primaryLanguage || 'en', true);
-      return aAuthors.localeCompare(bAuthors, uiLanguage || navigator.language);
+      return compareText(aAuthors, bAuthors, uiLanguage);
     }
     case LibrarySortByType.Updated:
-      return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
+      return toMillis(a.updatedAt) - toMillis(b.updatedAt);
     case LibrarySortByType.Created:
-      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      return toMillis(a.createdAt) - toMillis(b.createdAt);
     case LibrarySortByType.Format:
-      return a.format.localeCompare(b.format, uiLanguage || navigator.language);
+      return compareText(a.format, b.format, uiLanguage);
     case LibrarySortByType.Progress:
       return getBookReadRatio(a) - getBookReadRatio(b);
     case LibrarySortByType.Pages:
@@ -612,7 +631,7 @@ const compareBookByKey = (
       // series (all #1s, then all #2s) when this key is used as a secondary sort.
       const aSeries = a.metadata?.series || '';
       const bSeries = b.metadata?.series || '';
-      const bySeries = aSeries.localeCompare(bSeries, uiLanguage || navigator.language);
+      const bySeries = compareText(aSeries, bSeries, uiLanguage);
       if (bySeries !== 0) return bySeries;
       return (a.metadata?.seriesIndex || 0) - (b.metadata?.seriesIndex || 0);
     }
@@ -626,7 +645,7 @@ const compareBookByKey = (
 
       // If dates are invalid (NaN), fall back to string comparison
       if (isNaN(aDate) && isNaN(bDate)) {
-        return aPublished.localeCompare(bPublished, uiLanguage || navigator.language);
+        return compareText(aPublished, bPublished, uiLanguage);
       }
       if (isNaN(aDate)) return 1;
       if (isNaN(bDate)) return -1;
@@ -644,7 +663,7 @@ const compareBookByKey = (
       return aTime - bTime;
     }
     default:
-      return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
+      return toMillis(a.updatedAt) - toMillis(b.updatedAt);
   }
 };
 

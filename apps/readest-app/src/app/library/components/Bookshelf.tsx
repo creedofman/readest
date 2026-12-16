@@ -3,7 +3,7 @@ import LibraryImportButton from './LibraryImportButton';
 import clsx from 'clsx';
 import { MdManageSearch } from 'react-icons/md';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { PiPlus } from 'react-icons/pi';
 import { useOverlayScrollbars } from 'overlayscrollbars-react';
 import 'overlayscrollbars/overlayscrollbars.css';
@@ -298,10 +298,13 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   // the one settings field it reads keeps unrelated settings writes from
   // re-filtering and re-sorting every shelf.
   const absServers = useABSServerStore((state) => state.servers);
+  // The heavy filter/sort/group derivation runs in a background render that
+  // input and scroll can interrupt.
+  const deferredBooks = useDeferredValue(libraryBooks);
   const visibleBooks = useMemo(
-    () => libraryBooks.filter((book) => !book.deletedAt && !isAbsBookOrphaned(book)),
+    () => deferredBooks.filter((book) => !book.deletedAt && !isAbsBookOrphaned(book)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [libraryBooks, absServers, settings.absServers],
+    [deferredBooks, absServers, settings.absServers],
   );
 
   const filteredBooks = useMemo(() => {
@@ -310,7 +313,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   }, [visibleBooks, queryTerm]);
 
   const manualGroupName = groupBy === LibraryGroupByType.Group ? getGroupName(groupId) : undefined;
-  const pageDurations = useMedianPageDurationsSecs(libraryBooks, showTimeRemaining);
+  const pageDurations = useMedianPageDurationsSecs(deferredBooks, showTimeRemaining);
   const today = useBookshelfDate(definitions);
   const rawMatches = useMemo(
     () => matchBookshelves(visibleBooks, definitions, today),

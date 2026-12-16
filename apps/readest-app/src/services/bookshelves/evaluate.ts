@@ -190,7 +190,7 @@ export const evaluateBookshelves = (
       available.sort(
         withTimeRemainingLast<Book>(
           by,
-          (a, b) => compare(a, b) || a.hash.localeCompare(b.hash),
+          (a, b) => compare(a, b) || (a.hash < b.hash ? -1 : a.hash > b.hash ? 1 : 0),
           Boolean(order && order.length > 0),
         ),
       );
