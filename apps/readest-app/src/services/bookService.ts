@@ -45,6 +45,7 @@ import { TxtToEpubConverter } from '@/utils/txt';
 import { svg2png } from '@/utils/svg';
 import { normalizeMetadataIsbn } from '@/utils/isbn';
 import { BookFileNotFoundError } from './errors';
+import { getCloudCoverThumbUrl } from '@/libs/storage';
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
 import {
   isBookFileContentSource,
@@ -304,7 +305,21 @@ export async function getCachedImageUrl(ctx: CoverContext, pathOrUrl: string): P
   }
 }
 
+/**
+ * Whether the cover is shown from the server-made thumbnail instead of a
+ * local copy. Web never keeps covers locally for uploaded books; native does
+ * only for books it has downloaded.
+ */
+export const usesCloudCoverThumb = (platform: AppPlatform, book: Book): boolean =>
+  !!book.uploadedAt &&
+  !book.deletedAt &&
+  (platform === 'web' || (!book.downloadedAt && !book.coverDownloadedAt));
+
 export async function generateCoverImageUrl(ctx: CoverContext, book: Book): Promise<string> {
+  if (usesCloudCoverThumb(ctx.appPlatform, book)) {
+    const thumbUrl = await getCloudCoverThumbUrl(book);
+    if (thumbUrl) return thumbUrl;
+  }
   return ctx.appPlatform === 'web'
     ? await getCoverImageBlobUrl(ctx, book)
     : getCoverImageUrl(ctx, book);
@@ -1209,7 +1224,10 @@ async function openBookFileContent(
     throw new BookFileNotFoundError();
   }
   const fetcher = source.kind === 'url' ? source.fetcher : undefined;
-  return { source, file: await fs.openFile(source.path, source.base, undefined, fetcher) };
+  return {
+    source,
+    file: await fs.openFile(source.path, source.base, undefined, fetcher),
+  };
 }
 
 export async function loadBookContent(fs: FileSystem, book: Book): Promise<BookContent> {
@@ -1336,7 +1354,10 @@ export async function refreshBookMetadata(fs: FileSystem, book: Book): Promise<b
     if (!bookDoc) return false;
 
     const kosyncFilename = book.metadata?.kosyncFilename;
-    book.metadata = { ...bookDoc.metadata, ...(kosyncFilename && { kosyncFilename }) };
+    book.metadata = {
+      ...bookDoc.metadata,
+      ...(kosyncFilename && { kosyncFilename }),
+    };
     // A filename-salted metaHash can't be reproduced after import (the
     // original filename is lost), so keep the value stamped at import time.
     if (!isFilenameSalted(book.format) || !book.metaHash) {

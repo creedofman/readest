@@ -63,6 +63,9 @@ export const useMakeBookAvailable = ({
       const loadingTimeout = setTimeout(() => setLoading(true), 200);
       try {
         available = await handleBookDownload(book, { queued: false });
+        if (available && appService) {
+          book.coverImageUrl = await appService.generateCoverImageUrl(book);
+        }
         await updateBook(envConfig, book);
       } finally {
         if (loadingTimeout) clearTimeout(loadingTimeout);

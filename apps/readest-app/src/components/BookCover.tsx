@@ -105,6 +105,7 @@ const BookCover: React.FC<BookCoverProps> = memo<BookCoverProps>(
         !book.coverImageUrl ||
         metadataCoverImageUrl ||
         matchingThumbnail ||
+        /^https?:/.test(book.coverImageUrl) ||
         !appService?.supportsCoverThumbnailOptimization
       ) {
         return;

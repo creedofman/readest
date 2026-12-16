@@ -1,4 +1,5 @@
 import { getAPIBaseUrl, isWebAppPlatform } from '@/services/environment';
+import { Book } from '@/types/book';
 import { AppService } from '@/types/system';
 import { getUserID } from '@/utils/access';
 import { fetchWithAuth } from '@/utils/fetch';
@@ -18,6 +19,51 @@ const API_ENDPOINTS = {
   stats: getAPIBaseUrl() + '/storage/stats',
   list: getAPIBaseUrl() + '/storage/list',
   purge: getAPIBaseUrl() + '/storage/purge',
+};
+
+const COVER_TOKEN_STORAGE_KEY = 'readest_cover_thumb_token:';
+let coverTokenCache: { userId: string; token: string } | null = null;
+let coverTokenInFlight: Promise<string | null> | null = null;
+
+export const getCoverThumbToken = async (): Promise<string | null> => {
+  const userId = await getUserID();
+  if (!userId) return null;
+  if (coverTokenCache?.userId === userId) return coverTokenCache.token;
+  const stored = localStorage.getItem(COVER_TOKEN_STORAGE_KEY + userId);
+  if (stored) {
+    coverTokenCache = { userId, token: stored };
+    return stored;
+  }
+  coverTokenInFlight ??= (async () => {
+    try {
+      const response = await fetchWithAuth(getAPIBaseUrl() + '/storage/cover-token', {
+        method: 'GET',
+      });
+      const { token } = await response.json();
+      if (!token) return null;
+      coverTokenCache = { userId, token };
+      localStorage.setItem(COVER_TOKEN_STORAGE_KEY + userId, token);
+      return token as string;
+    } catch {
+      return null;
+    } finally {
+      coverTokenInFlight = null;
+    }
+  })();
+  return coverTokenInFlight;
+};
+
+export const getCloudCoverThumbUrl = async (book: Book): Promise<string | null> => {
+  const userId = await getUserID();
+  const token = userId && (await getCoverThumbToken());
+  if (!userId || !token) return null;
+  const query = new URLSearchParams({
+    u: userId,
+    h: book.hash,
+    v: book.coverHash ?? '',
+    k: token,
+  });
+  return `${getAPIBaseUrl()}/storage/cover-thumb?${query}`;
 };
 
 export const createProgressHandler = (

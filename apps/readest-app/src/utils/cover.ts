@@ -127,7 +127,9 @@ export const renderFallbackCover = async (book: Book): Promise<ArrayBuffer> => {
  * readers), i.e. not a local dev server or the Tauri asset protocol.
  */
 export const isPublicImageUrl = (url?: string | null): url is string =>
-  !!url && /^https?:\/\/(?!localhost|127\.|asset\.localhost)/.test(url);
+  !!url &&
+  /^https?:\/\/(?!localhost|127\.|asset\.localhost)/.test(url) &&
+  !url.includes('/storage/cover-thumb');
 
 type CacheEntry = { url: string | null; expiresAt: number };
 const publishedCoverCache = new Map<string, CacheEntry>();
@@ -158,7 +160,10 @@ export const getPublicCoverUrl = async (
   try {
     const fp = getCoverFilename(book);
     if (!(await appService.exists(fp, 'Books'))) {
-      publishedCoverCache.set(book.hash, { url: null, expiresAt: Date.now() + FAILURE_TTL });
+      publishedCoverCache.set(book.hash, {
+        url: null,
+        expiresAt: Date.now() + FAILURE_TTL,
+      });
       return undefined;
     }
     // Books imported before coverHash existed fall back to the book hash,
@@ -180,7 +185,10 @@ export const getPublicCoverUrl = async (
     return url ?? undefined;
   } catch (error) {
     console.warn('Failed to publish book cover:', error);
-    publishedCoverCache.set(book.hash, { url: null, expiresAt: Date.now() + FAILURE_TTL });
+    publishedCoverCache.set(book.hash, {
+      url: null,
+      expiresAt: Date.now() + FAILURE_TTL,
+    });
     return undefined;
   }
 };

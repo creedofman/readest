@@ -15,6 +15,7 @@ import {
   getActiveFileSyncBackends,
 } from '@/services/sync/cloudSyncProvider';
 import { isDemoBook } from '@/services/demoBooks';
+import { usesCloudCoverThumb } from '@/services/bookService';
 import { isFeedBook } from '@/services/rss/feedBookUrl';
 import { ensureFeedBookCover } from '@/services/rss/feedBook';
 import { fetchAbsBookCover } from '@/services/audiobookshelf/librarySync';
@@ -150,7 +151,9 @@ export const useBooksSync = () => {
           eventDispatcher.dispatch('toast', {
             type: succeeded ? 'info' : 'error',
             message: succeeded
-              ? _('{{count}} book(s) synced', { count: fileSynced + nativeSynced })
+              ? _('{{count}} book(s) synced', {
+                  count: fileSynced + nativeSynced,
+                })
               : _('Sync failed'),
           });
         }
@@ -254,7 +257,11 @@ export const useBooksSync = () => {
     // refreshed (the loop mutates coverDownloadedAt).
     const oldBooksNeedsDownload = oldBooks.filter((book) => {
       const matchingBook = syncedByHash.get(book.hash);
-      return !!matchingBook && needsCoverRefresh(book, matchingBook);
+      return (
+        !!matchingBook &&
+        !(appService && usesCloudCoverThumb(appService.appPlatform, book)) &&
+        needsCoverRefresh(book, matchingBook)
+      );
     });
     const coverRefreshHashes = new Set(oldBooksNeedsDownload.map((book) => book.hash));
 
@@ -278,6 +285,10 @@ export const useBooksSync = () => {
         const cover = pickFresherCover(oldBook, matchingBook);
         mergedBook.coverHash = cover.coverHash;
         mergedBook.coverUpdatedAt = cover.coverUpdatedAt;
+        if (appService && usesCloudCoverThumb(appService.appPlatform, mergedBook)) {
+          // The thumbnail URL carries coverHash, so a cover edit from another device changes it.
+          mergedBook.coverImageUrl = await appService.generateCoverImageUrl(mergedBook);
+        }
         // The metadata group merges on its own metadataUpdatedAt clock so a
         // metadata edit survives losing whole-row LWW to page-turn progress
         // (issue #5438). Null means neither side is fresher — the row-level
@@ -378,21 +389,30 @@ export const useBooksSync = () => {
       setIsSyncing(true);
     }
     try {
-      const batchSize = 10;
+      const batchSize = 500;
       for (let i = 0; i < newBooks.length; i += batchSize) {
         const batch = newBooks.slice(i, i + batchSize);
-        await appService?.downloadBookCovers(batch).catch((error) => {
-          console.warn('Cover download failed; continuing library sync:', error);
-        });
+        // Cloud-only books show the server thumbnail; only the rest need a local cover.
+        const needLocalCover = appService
+          ? batch.filter((book) => !usesCloudCoverThumb(appService.appPlatform, book))
+          : [];
+        if (needLocalCover.length > 0) {
+          await appService?.downloadBookCovers(needLocalCover).catch((error) => {
+            console.warn('Cover download failed; continuing library sync:', error);
+          });
+        }
         await Promise.all(batch.map(processNewBook));
         const progress = Math.min((i + batchSize) / newBooks.length, 1);
         setSyncProgress(progress);
         setLibrary([...updatedLibrary]);
-        appService?.saveLibraryBooks(updatedLibrary);
       }
     } catch (err) {
       console.error('Error updating new books:', err);
     } finally {
+      // Saving once per sync: each save rewrites the whole library file.
+      if (newBooks.length > 0) {
+        appService?.saveLibraryBooks(updatedLibrary);
+      }
       if (newBooks.length > 0) {
         setIsSyncing(false);
       }
